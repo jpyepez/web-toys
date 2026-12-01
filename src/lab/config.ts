@@ -27,6 +27,8 @@ import { type KitchenConfig } from '../toys/soup-pot/kitchen';
 import { KITCHEN } from '../toys/soup-pot/kitchen-config';
 import { type PondConfig } from '../toys/pond-leap/pond-scene';
 import { POND } from '../toys/pond-leap/pond-config';
+import { type SeaConfig } from '../toys/seal-trace/sea-scene';
+import { SEA } from '../toys/seal-trace/sea-config';
 
 export type LineMode = 'contour' | 'none';
 
@@ -54,7 +56,8 @@ export type BackgroundMode =
   | 'sky'
   | 'floe'
   | 'kitchen'
-  | 'pond';
+  | 'pond'
+  | 'sea';
 
 /**
  * THE FORK. A dark ground and a dark-ink cast cannot both work — the ink stops
@@ -245,6 +248,11 @@ export type Config = {
      * reason as the floe: the Pond Leap palette is already derived and asserted.
      */
     pond: PondConfig;
+    /**
+     * The sea — see `toys/seal-trace/sea-scene.ts`. Colourless for the same reason as
+     * the pond: the Seal Trace palette is already derived and asserted.
+     */
+    sea: SeaConfig;
     reef: ReefConfig;
     /**
      * The barnyard — see `toys/muddy-puddle/barnyard.ts`. Colourless for the
@@ -396,6 +404,7 @@ export const DEFAULT_CONFIG: Config = {
     kitchen: KITCHEN,
     kitchenView: { progress: 0.8 },
     pond: POND,
+    sea: SEA,
     barnyard: BARNYARD,
     sky: SKY,
     foliage: { hue: 152, chroma: 0.06, depthDc: 0.028, depthDl: 0.035 },

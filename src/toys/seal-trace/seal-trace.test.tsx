@@ -175,25 +175,44 @@ describe('Seal Trace — the stage and the seal share one size', () => {
     globalThis.ResizeObserver = realRO;
   });
 
-  it('rests on the floe, and follows the stage when its size changes after mount', () => {
-    let notify: ResizeObserverCallback = () => {};
+  /** A fake ResizeObserver that remembers which element each callback watches. */
+  function fakeResizeObserver() {
+    const watching = new Map<Element, ResizeObserverCallback>();
     globalThis.ResizeObserver = class {
-      constructor(cb: ResizeObserverCallback) {
-        notify = cb;
+      constructor(private cb: ResizeObserverCallback) {}
+      observe(el: Element) {
+        watching.set(el, this.cb);
       }
-      observe() {}
       unobserve() {}
       disconnect() {}
     } as unknown as typeof ResizeObserver;
+    return (selector: string, width: number, height: number) => {
+      const el = document.querySelector(selector)!;
+      act(() => watching.get(el)!([{ contentRect: { width, height } } as ResizeObserverEntry], {} as ResizeObserver));
+    };
+  }
+
+  it('rests on the floe, and follows the stage when its size changes after mount', () => {
+    const resize = fakeResizeObserver();
     render(<SealTrace onComplete={vi.fn()} />);
     const seal = () => document.querySelector('[data-seal]')!.getAttribute('data-seal-at');
     const floe = document.querySelector<HTMLElement>('[data-floe]')!;
     expect(seal()).toBe(`${Math.round(0.5 * W)},${Math.round(0.86 * H)}`);
     expect(floe.style.left).toBe('50%');
     expect(floe.style.top).toBe('86%');
-    act(() => notify([{ contentRect: { width: 300, height: 600 } } as ResizeObserverEntry], {} as ResizeObserver));
+    resize('[data-sea-stage]', 300, 600);
     expect(seal()).toBe('150,516');
     expect(floe.style.top).toBe('86%');
+  });
+
+  it('builds the sea from the measured root size, not the window, so the shelf stays under the seal', () => {
+    const resize = fakeResizeObserver();
+    render(<SealTrace onComplete={vi.fn()} />);
+    const sea = () => document.querySelector('[data-sea-backdrop]')!.getAttribute('viewBox');
+    resize('main', 300, 600);
+    // 300 x 600 px is a 100 x 200 frame
+    expect(sea()).toBe('0 0 100 200');
+    expect(document.querySelectorAll('[data-ice="shelf"]')).toHaveLength(1);
   });
 
   it('keeps a seal that has swum at the same spot of a resized stage', () => {

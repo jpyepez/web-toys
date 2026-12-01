@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import type { ToyProps } from '../../shell/registry';
 import { FishDrawing, SealDrawing, SEAL_FOOT_FRACTION } from './SealDrawing';
 import { SeaBackdrop } from './SeaBackdrop';
+import { FISH_AT, FISH_COUNT, SEAL_HOME, STAGE_MAX_WIDTH_PX, fishPx as fishWidth, sealPx } from './sea';
 import { DEMO_DURATION_MS, DEMO_TIMES, DEMO_TRACES, DEMO_TRACE_MS, IDLE_DEMO_DELAY_MS } from './demo';
 import { palette } from './palette';
 import { chime, flipArpeggio, splash } from './sounds';
@@ -19,17 +20,8 @@ import {
 
 /** The flip on the floe, and so how long the Completion is held (the `winDelayMs`). */
 export const OUTRO_MS = 1200;
-export const STAGE_MAX_WIDTH_PX = 520;
-export const FISH_COUNT = 4;
-/** Where the seal rests: the floe, as a fraction of the stage. */
-export const SEAL_HOME = { x: 0.5, y: 0.86 };
-/** The fish, as fractions of the stage. */
-export const FISH_AT: ReadonlyArray<readonly [number, number]> = [
-  [0.22, 0.28],
-  [0.76, 0.36],
-  [0.28, 0.58],
-  [0.74, 0.66],
-];
+// Where things are lives in `sea.ts`, shared with the scene generator and the lab.
+export { FISH_AT, FISH_COUNT, SEAL_HOME, STAGE_MAX_WIDTH_PX };
 /** The wake trail keeps about one dot per this many px. */
 const WAKE_STEP_PX = 16;
 const MAX_RAW_POINTS = 600;
@@ -41,8 +33,12 @@ type Splash = { id: number; at: Pt };
 type Phase = 'playing' | 'outro';
 
 export function SealTrace({ onComplete, sound, haptics }: ToyProps) {
+  const rootRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const stage = useStageSize(stageRef);
+  // The sea is built from the root's measured size, the same way the stage is measured,
+  // so the ice shelf is always under the seal (issue 77).
+  const root = useStageSize(rootRef, Infinity);
   const px = (f: { x: number; y: number }): Pt => ({ x: f.x * stage.w, y: f.y * stage.h });
   const fishPx = (i: number) => px({ x: FISH_AT[i][0], y: FISH_AT[i][1] });
 
@@ -218,8 +214,8 @@ export function SealTrace({ onComplete, sound, haptics }: ToyProps) {
     );
   };
 
-  const unit = Math.min(130, Math.max(84, stage.w * 0.26));
-  const fishW = Math.min(76, Math.max(54, stage.w * 0.15));
+  const unit = sealPx(stage.w);
+  const fishW = fishWidth(stage.w);
   const rest = px(sealAt ?? SEAL_HOME);
   const demoTo = (() => {
     const i = caught.findIndex((c) => !c);
@@ -230,6 +226,7 @@ export function SealTrace({ onComplete, sound, haptics }: ToyProps) {
 
   return (
     <main
+      ref={rootRef}
       data-toy-state={phase}
       data-phase={phase}
       data-demo-active={demoActive}
@@ -242,18 +239,15 @@ export function SealTrace({ onComplete, sound, haptics }: ToyProps) {
       onPointerCancel={cancel}
       onLostPointerCapture={cancel}
     >
-      <SeaBackdrop />
+      <SeaBackdrop w={root.w} h={root.h} />
       <div
         data-sea-stage=""
         ref={stageRef}
         style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, maxWidth: STAGE_MAX_WIDTH_PX, margin: '0 auto', touchAction: 'none' }}
       >
-        <div data-floe="" style={{ position: 'absolute', left: `${SEAL_HOME.x * 100}%`, top: `${SEAL_HOME.y * 100}%`, width: 0, height: 0 }}>
-          <svg viewBox="0 0 100 40" width={unit * 1.9} height={unit * 0.76} aria-hidden="true" style={{ position: 'absolute', left: -unit * 0.95, top: -unit * 0.3 }}>
-            <path d="M6,8 C20,0 80,0 94,8 C100,16 92,34 80,38 C60,42 40,42 20,38 C8,34 0,16 6,8Z" fill={palette.iceFace} />
-            <path d="M6,6 C20,-2 80,-2 94,6 C99,13 94,22 86,24 C60,29 40,29 14,24 C4,22 1,13 6,6Z" fill={palette.ice} />
-          </svg>
-        </div>
+        {/* The seal's resting spot on the ice shelf: the shelf itself is drawn by the sea's
+            plates, under this exact point at any size (see `sea-scene.ts`). */}
+        <div data-floe="" aria-hidden="true" style={{ position: 'absolute', left: `${SEAL_HOME.x * 100}%`, top: `${SEAL_HOME.y * 100}%`, width: 0, height: 0 }} />
 
         <div data-wake="" style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
           {wake.map((p, i) => (
@@ -451,8 +445,8 @@ function wakeDots(trail: Pt[]): Pt[] {
  * which a transform doesn't change. Before layout, and in jsdom without a ResizeObserver, the
  * viewport (capped).
  */
-function useStageSize(ref: RefObject<HTMLDivElement | null>) {
-  const fallback = () => ({ w: Math.min(window.innerWidth, STAGE_MAX_WIDTH_PX), h: window.innerHeight });
+function useStageSize(ref: RefObject<HTMLElement | null>, cap: number = STAGE_MAX_WIDTH_PX) {
+  const fallback = () => ({ w: Math.min(window.innerWidth, cap), h: window.innerHeight });
   const [size, setSize] = useState(fallback);
   useLayoutEffect(() => {
     const el = ref.current;

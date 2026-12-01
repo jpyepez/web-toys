@@ -1,28 +1,72 @@
+import { memo, useMemo } from 'react';
+import { buildSea, type SeaArt } from './sea-scene';
+import { SEA, SEA_SEED } from './sea-config';
 import { palette } from './palette';
 
 /**
- * Placeholder sea: flat icy water with a few soft glints. Decorative, behind
- * everything. The real scene comes with the art ticket.
+ * The sea's static plates, shared by the live backdrop, the Card preview and the lab's
+ * frame view, so they can never be three drawings of one place.
+ *
+ * Paint order IS depth order: open water, the deep-water masses under it, ripples and
+ * slush on the surface, then each ice mass with the ledge running on under the water in
+ * front of it, its contour, its fill and the shaded rim at its edge, then the cracks.
+ * Light comes from above. Every fill is a palette token and every line a filled path;
+ * there is no `stroke`.
  */
-const GLINTS: ReadonlyArray<readonly [number, number, number]> = [
-  [12, 14, 9],
-  [70, 20, 7],
-  [38, 46, 8],
-  [84, 52, 10],
-  [18, 78, 7],
-  [66, 90, 8],
-];
-
-export function SeaBackdrop() {
+export const SeaPlates = memo(function SeaPlates({ art }: { art: SeaArt }) {
+  const { frame } = art;
   return (
-    <div data-sea-backdrop="" aria-hidden="true" style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
-      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '45%', background: palette.waterDeep, opacity: 0.45 }} />
-      {GLINTS.map(([x, y, w], i) => (
-        <div
-          key={i}
-          style={{ position: 'absolute', left: `${x}%`, top: `${y}%`, width: `${w}%`, height: 5, borderRadius: 3, background: palette.waterLight }}
-        />
+    <>
+      <rect data-sea-layer="water" x={-2} y={-2} width={frame.w + 4} height={frame.h + 4} fill={palette.water} />
+      <g data-sea-layer="deep">
+        {art.deep.map((d, i) => (
+          <path key={i} d={d.d} fill={palette.waterDeep} />
+        ))}
+      </g>
+      <g data-sea-layer="ripples">
+        {art.ripples.map((r, i) => (
+          <path key={i} d={r.d} fill={palette.ledge} />
+        ))}
+      </g>
+      <g data-sea-layer="slush">
+        {art.slush.map((s, i) => (
+          <circle key={i} cx={s.x} cy={s.y} r={s.r} fill={palette.ice} />
+        ))}
+      </g>
+      {art.ice.map((s) => (
+        <g key={s.name} data-sea-layer="ice" data-ice={s.name}>
+          <path d={s.ledge} fill={palette.ledge} />
+          <path d={s.ink} fill={palette.contour} />
+          <path d={s.d} fill={palette.ice} />
+          <path d={s.rim} fill={palette.iceShade} />
+        </g>
       ))}
-    </div>
+      <g data-sea-layer="cracks">
+        {art.cracks.map((c, i) => (
+          <path key={i} d={c.d} fill={palette.iceShade} />
+        ))}
+      </g>
+    </>
+  );
+});
+
+/**
+ * The live scene behind the Critters — absolute, full-bleed, never a hit target. Sized
+ * from the Toy root's MEASURED size (`w`, `h` in px), the same measurement the seal is
+ * placed from, so the shelf is always under it.
+ */
+export function SeaBackdrop({ w, h }: { w: number; h: number }) {
+  const art = useMemo(() => buildSea(SEA, Math.max(1, w), Math.max(1, h), SEA_SEED), [w, h]);
+  return (
+    <svg
+      data-sea-backdrop=""
+      viewBox={`0 0 ${art.frame.w} ${art.frame.h}`}
+      // The viewBox aspect IS the root's aspect, so `none` distorts nothing.
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}
+    >
+      <SeaPlates art={art} />
+    </svg>
   );
 }
