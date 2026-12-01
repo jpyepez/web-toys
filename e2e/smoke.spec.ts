@@ -35,6 +35,7 @@ for (const { name, width, height } of widths) {
     const paths = await toyPaths(page);
     expect(paths.length).toBeGreaterThan(0);
     expect(paths).toContain('/toy/pond-leap');
+    expect(paths).toContain('/toy/seal-trace');
     expect(errors).toEqual([]);
   });
 

@@ -170,16 +170,14 @@ export const registry: ToyEntry[] = [
     // on the final landing, at the START of the Outro.
     winDelayMs: POND_OUTRO_MS,
   },
-  // Seal Trace — the Trace (issue 75), a Draft Toy: it has a Card only in a
-  // Preview Deployment until the ticket that ships it removes `draft`. Its tint
-  // is the icy sea its scene sits in, like every other Toy's.
+  // Seal Trace — the Trace (issue 75). Its tint is the icy sea its scene sits
+  // in, like every other Toy's.
   {
     id: 'seal-trace',
     title: 'Seal Trace',
     component: SealTrace,
     tint: sealPalette.water,
     preview: SealTracePreview,
-    draft: true,
     // Hold the Completion until the seal has done its flip on the floe —
     // `onComplete` fires when the last swim ends, at the START of the Outro.
     winDelayMs: SEAL_OUTRO_MS,
