@@ -18,7 +18,8 @@ const FRAMES: Array<[string, number, number]> = [
   ['tablet portrait', 820, 1180],
   ['desktop 16:10', 1440, 900],
   ['laptop 1280x800', 1280, 800],
-  ['Card', 500, 300],
+  // the Card builds a square sea and shows its lower part (see Preview.tsx)
+  ['Card', 500, 500],
 ];
 
 describe('Seal Trace — the sea scene', () => {

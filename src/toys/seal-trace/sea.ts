@@ -13,15 +13,15 @@ export const FISH_COUNT = 4;
 export const SEAL_HOME = { x: 0.5, y: 0.86 };
 /** The fish, as fractions of the stage. */
 export const FISH_AT: ReadonlyArray<readonly [number, number]> = [
-  [0.22, 0.28],
-  [0.76, 0.36],
-  [0.28, 0.58],
-  [0.74, 0.66],
+  [0.22, 0.24],
+  [0.76, 0.34],
+  [0.26, 0.5],
+  [0.72, 0.61],
 ];
 
 /** The seal's rendered width in px — the scene's unit. */
 export const sealPx = (stageW: number) => Math.min(130, Math.max(84, stageW * 0.26));
-/** A fish's rendered width in px. */
-export const fishPx = (stageW: number) => Math.min(76, Math.max(54, stageW * 0.15));
+/** A fish's rendered width in px: big enough to aim a line at, about 3/4 of the seal. */
+export const fishPx = (stageW: number) => Math.min(92, Math.max(64, stageW * 0.19));
 /** The stage's width for a viewport `w` px wide. */
 export const stageWidth = (w: number) => Math.min(w, STAGE_MAX_WIDTH_PX);
