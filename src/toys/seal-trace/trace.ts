@@ -13,10 +13,13 @@ export const MIN_TRACE_PX = 40;
 export const MAX_TRACE_PX = 1400;
 /** A drawn line keeps at most this many points. */
 export const MAX_POINTS = 48;
-/** A fish this close to the route is caught: generous, for small fingers. */
-export const CATCH_RADIUS_PX = 64;
-/** How fast the seal swims. */
-export const SWIM_PX_PER_S = 520;
+/**
+ * A fish this close to the route is caught: generous, for small fingers. Measured from
+ * the fish's centre, so it grows with the fish: about 40 px of slack past a phone fish.
+ */
+export const CATCH_RADIUS_PX = 76;
+/** How fast the seal swims: slow enough for its stroke-and-glide rhythm to show. */
+export const SWIM_PX_PER_S = 440;
 /** The shortest swim, so a short Trace still reads as a swim. */
 export const MIN_SWIM_MS = 450;
 

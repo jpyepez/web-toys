@@ -42,7 +42,7 @@
 import { closedPath, grownContour, quadPts, taperedOutline, type Pt } from '../../shell/art/geometry';
 import { line as houseLine } from '../../shell/art/house';
 import { jitter, jitteredGrid, stream } from '../../shell/art/rng';
-import { FISH_AT, SEAL_HOME, fishPx, sealPx, stageWidth } from './sea';
+import { FISH_AT, SEAL_HOME, fishPx, sealPx, stageWidth, type FishLayout } from './sea';
 
 /** The box the scene is composed into. `w` is always 100; `h` follows the aspect. */
 export type Frame = { w: number; h: number };
@@ -128,8 +128,9 @@ export type SeaArt = {
   slush: Speck[];
 };
 
-/** The root size, in the units the generator works in. */
-export function seaGeometry(wPx: number, hPx: number) {
+/** The root size, in the units the generator works in. `fishAt` is this play's fish, as
+ * fractions of the stage (see `fishLayout`). */
+export function seaGeometry(wPx: number, hPx: number, fishAt: FishLayout['at'] = FISH_AT) {
   const k = 100 / wPx;
   const frame: Frame = { w: 100, h: hPx * k };
   const stw = stageWidth(wPx);
@@ -142,7 +143,7 @@ export function seaGeometry(wPx: number, hPx: number) {
     sw,
     stage: { x0, x1 },
     home: at(SEAL_HOME.x, SEAL_HOME.y),
-    fish: FISH_AT.map(([x, y]) => at(x, y)),
+    fish: fishAt.map(([x, y]) => at(x, y)),
     fishR: (fishPx(stw) * k) / 2,
   };
 }
@@ -206,8 +207,8 @@ function iceMass(name: string, edge: Pt[], outside: Pt[], ink: number, cfg: SeaC
   };
 }
 
-export function buildSea(cfg: SeaConfig, wPx: number, hPx: number, seed: number): SeaArt {
-  const g = seaGeometry(wPx, hPx);
+export function buildSea(cfg: SeaConfig, wPx: number, hPx: number, seed: number, fishAt: FishLayout['at'] = FISH_AT): SeaArt {
+  const g = seaGeometry(wPx, hPx, fishAt);
   const { frame, sw, stage, home, fish, fishR } = g;
   const ink = sceneryContour(sw);
   const out = sw; // how far past the frame an outside corner goes
