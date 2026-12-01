@@ -3,7 +3,8 @@ import { lineViolations } from '../../shell/art/rules';
 import { line as houseLine } from '../../shell/art/house';
 import { buildSea, check, MARK_MAX, SCENERY_CONTOUR_RATIO, sceneryContour } from './sea-scene';
 import { SEA, SEA_SEED } from './sea-config';
-import { sealPx, stageWidth } from './sea';
+import { BASE_FISH_LAYOUT, FISH_AT, FISH_JITTER, fishLayout, sealPx, stageWidth } from './sea';
+import { mulberry32 } from '../../shell/art/rng';
 
 /**
  * The sea's shape rules, as assertions rather than prose, evaluated at every frame the
@@ -84,5 +85,37 @@ describe('Seal Trace — line weights in rendered pixels', () => {
       const ice = (sceneryContour((sealPx(stageWidth(w)) / w) * 100) * w) / 100;
       expect(lineViolations(seal, { ice }, SCENERY_CONTOUR_RATIO + 1e-9), `width ${w}`).toEqual([]);
     }
+  });
+});
+
+describe('Seal Trace — each play\'s fish layout', () => {
+  const layouts = Array.from({ length: 40 }, (_, i) => fishLayout(mulberry32(1000 + i)));
+
+  it('keeps the sea legal round every dealt layout, at every shipped frame', () => {
+    for (const [name, w, h] of FRAMES)
+      for (const [i, l] of layouts.entries()) expect(check(buildSea(SEA, w, h, SEA_SEED, l.at), SEA), `${name}, layout ${i}`).toEqual([]);
+  });
+
+  it('keeps the tuned spread: each fish within the jitter of its place, mirrored or not', () => {
+    for (const l of layouts) {
+      const mirrored = l.at[0][0] > 0.5;
+      l.at.forEach(([x, y], i) => {
+        const [bx, by] = FISH_AT[i];
+        expect(Math.abs(x - (mirrored ? 1 - bx : bx))).toBeLessThanOrEqual(FISH_JITTER.x + 1e-9);
+        expect(Math.abs(y - by)).toBeLessThanOrEqual(FISH_JITTER.y + 1e-9);
+      });
+    }
+  });
+
+  it('varies: both mirrorings, both facings, and every colour once per play', () => {
+    expect(new Set(layouts.map((l) => l.at[0][0] > 0.5)).size).toBe(2);
+    expect(new Set(layouts.flatMap((l) => l.facing))).toEqual(new Set([1, -1]));
+    for (const l of layouts) expect([...l.colour].sort()).toEqual([0, 1, 2, 3]);
+    expect(new Set(layouts.map((l) => JSON.stringify(l.at))).size).toBe(layouts.length);
+  });
+
+  it('shows the tuned layout itself, every fish facing left, in the Card and the lab', () => {
+    expect(BASE_FISH_LAYOUT.at).toBe(FISH_AT);
+    expect(new Set(BASE_FISH_LAYOUT.facing)).toEqual(new Set([-1]));
   });
 });

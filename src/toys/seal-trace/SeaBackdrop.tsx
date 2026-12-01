@@ -2,6 +2,7 @@ import { memo, useMemo } from 'react';
 import { buildSea, type SeaArt } from './sea-scene';
 import { SEA, SEA_SEED } from './sea-config';
 import { palette } from './palette';
+import { FISH_AT, type FishLayout } from './sea';
 
 /**
  * The sea's static plates, shared by the live backdrop, the Card preview and the lab's
@@ -53,10 +54,11 @@ export const SeaPlates = memo(function SeaPlates({ art }: { art: SeaArt }) {
 /**
  * The live scene behind the Critters — absolute, full-bleed, never a hit target. Sized
  * from the Toy root's MEASURED size (`w`, `h` in px), the same measurement the seal is
- * placed from, so the shelf is always under it.
+ * placed from, so the shelf is always under it; built round this play's fish
+ * (`fishAt`), so the ice keeps clear of wherever they were dealt.
  */
-export function SeaBackdrop({ w, h }: { w: number; h: number }) {
-  const art = useMemo(() => buildSea(SEA, Math.max(1, w), Math.max(1, h), SEA_SEED), [w, h]);
+export function SeaBackdrop({ w, h, fishAt = FISH_AT }: { w: number; h: number; fishAt?: FishLayout['at'] }) {
+  const art = useMemo(() => buildSea(SEA, Math.max(1, w), Math.max(1, h), SEA_SEED, fishAt), [w, h, fishAt]);
   return (
     <svg
       data-sea-backdrop=""

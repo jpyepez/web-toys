@@ -3,7 +3,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import type { ToyProps } from '../../shell/registry';
 import { FishDrawing, SealDrawing, SEAL_FOOT_FRACTION } from './SealDrawing';
 import { SeaBackdrop } from './SeaBackdrop';
-import { FISH_AT, FISH_COUNT, SEAL_HOME, STAGE_MAX_WIDTH_PX, fishPx as fishWidth, sealPx } from './sea';
+import { FISH_AT, FISH_COUNT, SEAL_HOME, STAGE_MAX_WIDTH_PX, fishLayout, fishPx as fishWidth, sealPx } from './sea';
 import { DEMO_DURATION_MS, DEMO_TIMES, DEMO_TRACES, DEMO_TRACE_MS, IDLE_DEMO_DELAY_MS } from './demo';
 import { palette } from './palette';
 import { chime, flipArpeggio, splash } from './sounds';
@@ -40,7 +40,9 @@ export function SealTrace({ onComplete, sound, haptics }: ToyProps) {
   // so the ice shelf is always under the seal (issue 77).
   const root = useStageSize(rootRef, Infinity);
   const px = (f: { x: number; y: number }): Pt => ({ x: f.x * stage.w, y: f.y * stage.h });
-  const fishPx = (i: number) => px({ x: FISH_AT[i][0], y: FISH_AT[i][1] });
+  // This play's fish: dealt once per mount, so "Play again" (a fresh mount) deals anew.
+  const [layout] = useState(() => fishLayout());
+  const fishPx = (i: number) => px({ x: layout.at[i][0], y: layout.at[i][1] });
 
   const [caught, setCaught] = useState<boolean[]>(() => Array(FISH_COUNT).fill(false));
   const [state, setState] = useState<SealState>('resting');
@@ -239,7 +241,7 @@ export function SealTrace({ onComplete, sound, haptics }: ToyProps) {
       onPointerCancel={cancel}
       onLostPointerCapture={cancel}
     >
-      <SeaBackdrop w={root.w} h={root.h} />
+      <SeaBackdrop w={root.w} h={root.h} fishAt={layout.at} />
       <div
         data-sea-stage=""
         ref={stageRef}
@@ -277,6 +279,7 @@ export function SealTrace({ onComplete, sound, haptics }: ToyProps) {
               key={i}
               data-fish={i}
               data-fish-caught={isCaught}
+              data-fish-facing={layout.facing[i]}
               style={{ position: 'absolute', left: at.x, top: at.y, width: fishW, aspectRatio: '1', translate: '-50% -50%', pointerEvents: 'none' }}
             >
               <motion.div
@@ -284,7 +287,11 @@ export function SealTrace({ onComplete, sound, haptics }: ToyProps) {
                 transition={isCaught ? { duration: 0.4 } : { duration: 2.2 + i * 0.3, repeat: Infinity, ease: 'easeInOut' }}
                 style={{ width: '100%', height: '100%' }}
               >
-                <FishDrawing index={i} />
+                {/* The mirror sits on a plain element inside the bobbing one: an inline
+                    `transform` on an element Motion animates gets overwritten. */}
+                <div style={{ width: '100%', height: '100%', transform: layout.facing[i] === 1 ? 'scaleX(-1)' : undefined }}>
+                  <FishDrawing index={layout.colour[i]} />
+                </div>
               </motion.div>
             </div>
           );
