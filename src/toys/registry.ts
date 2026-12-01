@@ -22,6 +22,9 @@ import { Preview as PenguinSlidePreview } from './penguin-slide/Preview';
 import { SoupPot, OUTRO_MS as SOUP_OUTRO_MS } from './soup-pot/SoupPot';
 import { palette as kitchenPalette } from './soup-pot/palette';
 import { Preview as SoupPotPreview } from './soup-pot/Preview';
+import { SealTrace, OUTRO_MS as SEAL_OUTRO_MS } from './seal-trace/SealTrace';
+import { palette as sealPalette } from './seal-trace/palette';
+import { Preview as SealTracePreview } from './seal-trace/Preview';
 import { PondLeap, OUTRO_MS as POND_OUTRO_MS } from './pond-leap/PondLeap';
 import { palette as pondPalette } from './pond-leap/palette';
 import { Preview as PondLeapPreview } from './pond-leap/Preview';
@@ -166,5 +169,19 @@ export const registry: ToyEntry[] = [
     // Hold the Completion until the frog has done its hop — `onComplete` fires
     // on the final landing, at the START of the Outro.
     winDelayMs: POND_OUTRO_MS,
+  },
+  // Seal Trace — the Trace (issue 75), a Draft Toy: it has a Card only in a
+  // Preview Deployment until the ticket that ships it removes `draft`. Its tint
+  // is the icy sea its scene sits in, like every other Toy's.
+  {
+    id: 'seal-trace',
+    title: 'Seal Trace',
+    component: SealTrace,
+    tint: sealPalette.water,
+    preview: SealTracePreview,
+    draft: true,
+    // Hold the Completion until the seal has done its flip on the floe —
+    // `onComplete` fires when the last swim ends, at the START of the Outro.
+    winDelayMs: SEAL_OUTRO_MS,
   },
 ];

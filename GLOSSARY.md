@@ -44,7 +44,7 @@ A character in a Toy (fish, sheep, piglet, or a faced balloon, etc.) the child i
 animal or an anthropomorphised object — drawn from code
 SVG primitives — never an image. The interaction is interaction-agnostic: it may be a tap
 (Counting Sheep, Puffer Fish), a sustained **Wipe** (Muddy Puddle), a sustained **Hold**
-(Balloons), a **Drag** (Nestlings), a **Swipe** (Penguin Slide), a **Stir**, a **Pull**, or some future gesture. Engaging the Critter is the core interaction; the
+(Balloons), a **Drag** (Nestlings), a **Swipe** (Penguin Slide), a **Stir**, a **Pull**, a **Trace**, or some future gesture. Engaging the Critter is the core interaction; the
 specific gesture is per-Toy.
 
 **Wipe**:
@@ -115,6 +115,21 @@ or a tiny Pull doesn't leap, and the Critter waits to be pulled again. Progress 
 forward: a lifted, cancelled or lost pointer before release cancels the Pull and leaves the
 Critter where it is. The sixth non-tap core interaction in the collection.
 _Avoid_: sling, fling, flick (as gesture names); reserve "leap" for what the Critter does in
+response, not the gesture.
+
+**Trace**:
+The core gesture of the Seal Trace Toy: the finger draws a line across the scene, and when it
+lets go, a **Critter** follows that line on its own, gathering what lies along it. The finger
+draws the route and never carries the Critter, and the whole path matters, not just its
+direction or speed. Distinct from a **Drag** (nothing is attached to the finger) and from a
+**Swipe** (a Swipe is one quick stroke that launches; a Trace is a route followed afterwards).
+It can't be done wrong: the line is smoothed and capped in length, any real Trace of any shape
+moves the Critter, and the Critter always follows the line it was given, never turning off it
+on its own. A line that passes near nothing is just a swim: nothing is lost, tries are
+unlimited, and the Critter waits to be traced again. A tap or a tiny Trace does nothing, and the Critter
+waits to be traced again. A new Trace is ignored while the Critter is still following the last
+one, and nothing gathered is ever undone. The seventh non-tap core interaction in the collection.
+_Avoid_: draw, scribble, path (as gesture names); reserve "swim" for what the seal does in
 response, not the gesture.
 
 **Outro**:
