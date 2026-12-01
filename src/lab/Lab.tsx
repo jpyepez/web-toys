@@ -20,6 +20,7 @@ import { SkyFrameView } from './SkyScene';
 import { FloeFrameView } from './FloeScene';
 import { KitchenFrameView } from './KitchenScene';
 import { PondFrameView } from './PondScene';
+import { SeaFrameView } from './SeaScene';
 import { check as checkCanopy } from '../toys/nestlings/canopy';
 import { ASPECTS, type AspectName } from './config';
 
@@ -447,6 +448,33 @@ const KNOB_GROUPS: Array<{ title: string; knobs: Knob[] }> = [
       { path: 'scenery.pond.duckweed', label: 'duckweed per bank', min: 0, max: 40, step: 1 },
     ],
   },
+  {
+    /*
+     * The sea — Seal Trace's scene. Visible in the frame view with the `sea` background
+     * selected; the numbers harvest into `toys/seal-trace/sea-config.ts`.
+     *
+     * Every SIZE is a multiple of a SEAL. The fish and the seal's resting spot sit where
+     * the Toy puts them (issue 79 tunes those); this tunes the ice and water around them.
+     */
+    title: 'Sea · Seal Trace',
+    knobs: [
+      { path: 'scenery.sea.shelfLift', label: 'shelf edge above the seal', min: 0.25, max: 0.9, step: 0.01, note: 'in seals' },
+      { path: 'scenery.sea.shelfJag', label: 'ice jag', min: 0, max: 0.35, step: 0.01, note: 'in seals — 0 is a ruled line' },
+      { path: 'scenery.sea.shelfRun', label: 'ice run length', min: 0.4, max: 2, step: 0.05, note: 'in seals' },
+      { path: 'scenery.sea.rimDepth', label: 'ice rim', min: 0, max: 0.2, step: 0.005, note: 'shaded band inside an edge' },
+      { path: 'scenery.sea.ledgeReach', label: 'submerged ledge', min: 0, max: 0.6, step: 0.01, note: 'in seals, beyond the edge' },
+      { path: 'scenery.sea.floeReach', label: 'top floe reach', min: 0.3, max: 2, step: 0.05, note: 'in seals, clamped clear of the fish' },
+      { path: 'scenery.sea.floeFrom', label: 'top floe from', min: 0, max: 0.8, step: 0.01, note: 'fraction of the width' },
+      { path: 'scenery.sea.fishClearance', label: 'fish clearance', min: 0.2, max: 1, step: 0.01, note: 'open water ice keeps from a fish' },
+      { path: 'scenery.sea.sideInset', label: 'water beside the column', min: 0, max: 2, step: 0.05, note: 'in seals, wide screens' },
+      { path: 'scenery.sea.sideSway', label: 'side ice sway', min: 0, max: 0.8, step: 0.01, note: 'how far it steps back — 0 is a pool wall' },
+      { path: 'scenery.sea.deepReach', label: 'deep water reach', min: 1.5, max: 5, step: 0.05, note: 'in seals — under 2.5 across is a rival' },
+      { path: 'scenery.sea.rippleDensity', label: 'ripples per seal²', min: 0, max: 0.3, step: 0.005 },
+      { path: 'scenery.sea.rippleLength', label: 'ripple length', min: 0.15, max: 0.9, step: 0.01, note: 'in seals' },
+      { path: 'scenery.sea.slush', label: 'slush per edge', min: 0, max: 30, step: 1 },
+      { path: 'scenery.sea.cracks', label: 'cracks in the shelf', min: 0, max: 8, step: 1 },
+    ],
+  },
 ];
 
 
@@ -544,6 +572,8 @@ export function Lab() {
               <KitchenFrameView config={config} />
             ) : M.background === 'pond' ? (
               <PondFrameView config={config} />
+            ) : M.background === 'sea' ? (
+              <SeaFrameView config={config} />
             ) : M.background === 'sky' ? (
               <SkyFrameView config={config} />
             ) : (
@@ -606,7 +636,7 @@ export function Lab() {
           ))}
         </div>
         <div className="row modes">
-          {(['canopy', 'meadow', 'reef', 'barnyard', 'sky', 'floe', 'kitchen', 'pond', 'glow', 'paper', 'motif', 'split'] as const).map((b) => (
+          {(['canopy', 'meadow', 'reef', 'barnyard', 'sky', 'floe', 'kitchen', 'pond', 'sea', 'glow', 'paper', 'motif', 'split'] as const).map((b) => (
             <Tab key={b} label={b} on={M.background === b} onClick={() => { set('mode.background', b); set('scenery.motif.show', b === 'motif'); }} />
           ))}
         </div>
