@@ -5,6 +5,8 @@ import { FISH_AT, FISH_COUNT, SealTrace } from './SealTrace';
 /**
  * Seal Trace played end to end. jsdom has no layout, so the stage falls back to
  * the viewport (capped at the stage's widest): fish sit at FISH_AT × that size.
+ * Each play deals its own fish layout from `Math.random`; pinned at 0.5 it deals the
+ * tuned layout unmirrored and unnudged, which is what these tests aim at.
  */
 
 const W = Math.min(window.innerWidth, 520);
@@ -37,8 +39,14 @@ function catchByTrace(i: number) {
   advance(8000);
 }
 
-beforeEach(() => vi.useFakeTimers());
-afterEach(() => vi.useRealTimers());
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.spyOn(Math, 'random').mockReturnValue(0.5);
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
 describe('Seal Trace — a Trace moves the seal', () => {
   it('starts with the seal resting and no fish caught', () => {
@@ -259,6 +267,36 @@ describe('Seal Trace — the seal heads where the line goes', () => {
     const seal = document.querySelector('[data-seal]')!;
     for (const el of Array.from(seal.querySelectorAll<HTMLElement>('div:not([data-seal-facing])'))) {
       expect(el.style.transform).not.toMatch(/scaleX\(/);
+    }
+  });
+});
+
+describe('Seal Trace — a fresh sea every play', () => {
+  const fishSpots = () =>
+    [...document.querySelectorAll<HTMLElement>('[data-fish]')].map((el) => `${Math.round(parseFloat(el.style.left))},${Math.round(parseFloat(el.style.top))}`);
+  const facings = () => [...document.querySelectorAll('[data-fish]')].map((el) => el.getAttribute('data-fish-facing'));
+
+  it('deals each play its own fish places and facings, and "Play again" (a fresh mount) deals anew', () => {
+    const values = [0.1, 0.9, 0.3, 0.7, 0.2, 0.8, 0.6, 0.4, 0.15, 0.85, 0.35, 0.65, 0.45, 0.55, 0.25];
+    let k = 0;
+    vi.spyOn(Math, 'random').mockImplementation(() => values[k++ % values.length]);
+    const first = render(<SealTrace onComplete={vi.fn()} />);
+    const a = { spots: fishSpots(), facing: facings() };
+    first.unmount();
+    k = 5;
+    render(<SealTrace onComplete={vi.fn()} />);
+    const b = { spots: fishSpots(), facing: facings() };
+    expect(b.spots).not.toEqual(a.spots);
+    expect(new Set([...a.facing, ...b.facing])).toEqual(new Set(['1', '-1']));
+  });
+
+  it('mirrors a right-facing fish on a plain element, never on the one Motion animates', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.1); // every fish faces right
+    render(<SealTrace onComplete={vi.fn()} />);
+    for (const fish of document.querySelectorAll('[data-fish]')) {
+      expect(fish.getAttribute('data-fish-facing')).toBe('1');
+      const drawing = fish.querySelector('[data-fish-figure]')!.closest('svg')!.parentElement!;
+      expect(drawing.style.transform).toBe('scaleX(-1)');
     }
   });
 });
