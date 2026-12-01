@@ -168,3 +168,56 @@ describe('Seal Trace — Completion', () => {
     expect(sound.play).toHaveBeenCalled();
   });
 });
+
+describe('Seal Trace — the stage and the seal share one size', () => {
+  const realRO = globalThis.ResizeObserver;
+  afterEach(() => {
+    globalThis.ResizeObserver = realRO;
+  });
+
+  it('rests on the floe, and follows the stage when its size changes after mount', () => {
+    let notify: ResizeObserverCallback = () => {};
+    globalThis.ResizeObserver = class {
+      constructor(cb: ResizeObserverCallback) {
+        notify = cb;
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof ResizeObserver;
+    render(<SealTrace onComplete={vi.fn()} />);
+    const seal = () => document.querySelector('[data-seal]')!.getAttribute('data-seal-at');
+    const floe = document.querySelector<HTMLElement>('[data-floe]')!;
+    expect(seal()).toBe(`${Math.round(0.5 * W)},${Math.round(0.86 * H)}`);
+    expect(floe.style.left).toBe('50%');
+    expect(floe.style.top).toBe('86%');
+    act(() => notify([{ contentRect: { width: 300, height: 600 } } as ResizeObserverEntry], {} as ResizeObserver));
+    expect(seal()).toBe('150,516');
+    expect(floe.style.top).toBe('86%');
+  });
+
+  it('keeps a seal that has swum at the same spot of a resized stage', () => {
+    render(<SealTrace onComplete={vi.fn()} />);
+    draw({ x: 100, y: 600 }, { x: 200, y: 600 });
+    advance(8000);
+    expect(document.querySelector('[data-seal]')).toHaveAttribute('data-seal-at', '200,600');
+  });
+});
+
+describe('Seal Trace — the seal heads where the line goes', () => {
+  const heading = () => Number(document.querySelector('[data-seal]')!.getAttribute('data-heading'));
+
+  it('turns differently for a line drawn up than for one drawn to the right', () => {
+    const { unmount } = render(<SealTrace onComplete={vi.fn()} />);
+    draw({ x: HOME.x, y: HOME.y - 20 }, { x: HOME.x, y: HOME.y - 300 });
+    const up = heading();
+    advance(8000);
+    unmount();
+    render(<SealTrace onComplete={vi.fn()} />);
+    draw({ x: HOME.x + 5, y: HOME.y }, { x: HOME.x + 250, y: HOME.y });
+    const right = heading();
+    expect(up).toBeLessThan(-45);
+    expect(right).toBe(0);
+    expect(up).not.toBe(right);
+  });
+});

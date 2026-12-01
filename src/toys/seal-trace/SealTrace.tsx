@@ -1,11 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import type { ToyProps } from '../../shell/registry';
 import { FishDrawing, SealDrawing, SEAL_FOOT_FRACTION } from './SealDrawing';
 import { SeaBackdrop } from './SeaBackdrop';
 import { DEMO_DURATION_MS, DEMO_TIMES, DEMO_TRACES, DEMO_TRACE_MS, IDLE_DEMO_DELAY_MS } from './demo';
 import { palette } from './palette';
 import { chime, flipArpeggio, splash } from './sounds';
+import { HOP_MS, netHeadingDeg, resample, routeHeadings, strokesFor, strokeTime } from './swim';
 import {
   isTrace,
   planSwim,
@@ -34,7 +35,9 @@ const WAKE_STEP_PX = 16;
 const MAX_RAW_POINTS = 600;
 
 type SealState = 'resting' | 'tracing' | 'swimming';
-type Swim = { route: Pt[]; times: number[]; ms: number };
+type Swim = { route: Pt[]; times: number[]; headings: number[]; ms: number; strokes: number };
+type Beat = { id: number; kind: 'dive' | 'gulp' | 'hop' };
+type Splash = { id: number; at: Pt };
 type Phase = 'playing' | 'outro';
 
 export function SealTrace({ onComplete, sound, haptics }: ToyProps) {
@@ -47,8 +50,13 @@ export function SealTrace({ onComplete, sound, haptics }: ToyProps) {
   const [state, setState] = useState<SealState>('resting');
   const [phase, setPhase] = useState<Phase>('playing');
   const [trail, setTrail] = useState<Pt[]>([]);
-  /** Where the seal rests after a swim, in px; null until it has swum (then it is home). */
+  /** Where the seal rests after a swim, as a fraction of the stage (so it follows the stage's size); null until it has swum (then it is home). */
   const [sealAt, setSealAt] = useState<Pt | null>(null);
+  const reduced = useReducedMotion() ?? false;
+  const [heading, setHeading] = useState(0);
+  const [beat, setBeat] = useState<Beat>({ id: 0, kind: 'gulp' });
+  const [splashes, setSplashes] = useState<Splash[]>([]);
+  const beatId = useRef(0);
   const [swim, setSwim] = useState<Swim | null>(null);
   const [facing, setFacing] = useState(1);
   const [wiggle, setWiggle] = useState(0);
@@ -93,6 +101,16 @@ export function SealTrace({ onComplete, sound, haptics }: ToyProps) {
     setState(s);
   };
 
+  const doBeat = (kind: Beat['kind']) => {
+    if (!reduced) setBeat({ id: ++beatId.current, kind });
+  };
+  const doSplash = (at: Pt) => {
+    if (reduced) return;
+    const id = ++beatId.current;
+    setSplashes((s) => [...s, { id, at }]);
+    timers.current.push(setTimeout(() => setSplashes((s) => s.filter((x) => x.id !== id)), 700));
+  };
+
   const local = (e: React.PointerEvent): Pt => {
     const r = stageRef.current?.getBoundingClientRect();
     return { x: e.clientX - (r?.left ?? 0), y: e.clientY - (r?.top ?? 0) };
@@ -128,6 +146,7 @@ export function SealTrace({ onComplete, sound, haptics }: ToyProps) {
     sound?.play(splash);
     sound?.play(chime(nth));
     haptics?.tick();
+    doBeat('gulp');
   };
 
   const up = (e: React.PointerEvent) => {
@@ -144,28 +163,43 @@ export function SealTrace({ onComplete, sound, haptics }: ToyProps) {
       put('resting');
       return;
     }
-    const start = sealAt ?? px(SEAL_HOME);
+    const start = rest;
     const fish: Fish[] = FISH_AT.map((_, i) => ({ id: i, ...fishPx(i), caught: caughtRef.current[i] }));
     const { route, catches } = planSwim(start, path, fish);
     const finishing = caughtRef.current.filter(Boolean).length + catches.length >= FISH_COUNT;
     // The last swim carries on home to the floe, where the seal flips.
     if (finishing) route.push(px(SEAL_HOME));
     const ms = swimMs(route);
-    const times = routeTimes(route);
     const dir = route[route.length - 1].x - route[0].x;
-    if (Math.abs(dir) > 1) setFacing(dir < 0 ? -1 : 1);
+    const face = Math.abs(dir) > 1 ? (dir < 0 ? -1 : 1) : facing;
+    setFacing(face);
+    // Dense keyframes, timed as strokes and glides (steady with reduced motion), each with its heading.
+    const dense = resample(route);
+    const strokes = strokesFor(ms);
+    const share = routeTimes(dense);
+    const times = reduced ? share : share.map((f) => strokeTime(f, strokes));
+    setHeading(Math.round(netHeadingDeg(route, face)));
     setTrail(path);
-    setSwim({ route, times, ms });
+    setSwim({ route: dense, times, headings: routeHeadings(dense, face), ms, strokes });
     put('swimming');
+    const leaving = Math.hypot(start.x - px(SEAL_HOME).x, start.y - px(SEAL_HOME).y) < 8;
+    if (leaving) {
+      doSplash(start);
+      doBeat('dive');
+      sound?.play(splash);
+    }
     const already = caughtRef.current.filter(Boolean).length;
     const lengthTotal = route.reduce((s, p, i) => (i ? s + Math.hypot(p.x - route[i - 1].x, p.y - route[i - 1].y) : 0), 0) || 1;
     catches.forEach((c, n) => {
-      timers.current.push(setTimeout(() => catchFish(c.id, already + n), (c.s / lengthTotal) * ms));
+      timers.current.push(setTimeout(() => catchFish(c.id, already + n), (reduced ? c.s / lengthTotal : strokeTime(c.s / lengthTotal, strokes)) * ms));
     });
     const end = route[route.length - 1];
+    // The last swim ends with a hop onto the floe before the flip.
+    const hop = finishing && !reduced ? HOP_MS : 0;
+    if (hop) timers.current.push(setTimeout(() => doBeat('hop'), ms));
     timers.current.push(
       setTimeout(() => {
-        setSealAt(end);
+        setSealAt({ x: end.x / stage.w, y: end.y / stage.h });
         setSwim(null);
         setTrail([]);
         put('resting');
@@ -176,13 +210,13 @@ export function SealTrace({ onComplete, sound, haptics }: ToyProps) {
           flipArpeggio.forEach((v) => sound?.play(v));
           onComplete();
         }
-      }, ms),
+      }, ms + hop),
     );
   };
 
   const unit = Math.min(130, Math.max(84, stage.w * 0.26));
   const fishW = Math.min(76, Math.max(54, stage.w * 0.15));
-  const rest = sealAt ?? px(SEAL_HOME);
+  const rest = px(sealAt ?? SEAL_HOME);
   const demoTo = (() => {
     const i = caught.findIndex((c) => !c);
     return i < 0 ? rest : fishPx(i);
@@ -258,9 +292,34 @@ export function SealTrace({ onComplete, sound, haptics }: ToyProps) {
           );
         })}
 
+        {splashes.map((sp) => (
+          <motion.div
+            key={sp.id}
+            data-splash=""
+            aria-hidden="true"
+            initial={{ scale: 0.3, opacity: 0.9 }}
+            animate={{ scale: 1.6, opacity: 0 }}
+            transition={{ duration: 0.6, ease: 'easeOut' }}
+            style={{
+              position: 'absolute',
+              left: sp.at.x,
+              top: sp.at.y,
+              width: unit * 0.9,
+              aspectRatio: '1',
+              translate: '-50% -50%',
+              borderRadius: '50%',
+              border: `4px solid ${palette.paper}`,
+              pointerEvents: 'none',
+              zIndex: 1,
+            }}
+          />
+        ))}
+
         <motion.div
           data-seal=""
           data-seal-state={state}
+          data-seal-at={`${Math.round(rest.x)},${Math.round(rest.y)}`}
+          data-heading={heading}
           initial={false}
           animate={swim ? { x: swim.route.map((p) => p.x), y: swim.route.map((p) => p.y) } : { x: rest.x, y: rest.y }}
           transition={swim ? { duration: swim.ms / 1000, times: swim.times, ease: 'linear' } : { duration: 0 }}
@@ -277,26 +336,52 @@ export function SealTrace({ onComplete, sound, haptics }: ToyProps) {
           }}
         >
           <motion.div
-            key={wiggle}
-            animate={
-              phase === 'outro'
-                ? { rotate: [0, 360], y: [0, -40, 0] }
-                : state === 'swimming'
-                  ? { y: [0, -4, 0] }
-                  : wiggle
-                    ? { rotate: [0, -6, 6, -3, 0] }
-                    : { y: 0 }
-            }
-            transition={
-              phase === 'outro'
-                ? { duration: OUTRO_MS / 2000, ease: 'easeInOut', repeat: Infinity, repeatDelay: 0.8 }
-                : state === 'swimming'
-                  ? { duration: 0.5, repeat: Infinity }
-                  : { duration: 0.4 }
-            }
-            style={{ width: '100%', height: '100%', transform: `scaleX(${facing})` }}
+            data-seal-heading=""
+            initial={false}
+            animate={{ rotate: swim ? swim.headings : 0 }}
+            transition={swim ? { duration: swim.ms / 1000, times: swim.times, ease: 'linear' } : { duration: 0.2 }}
+            style={{ width: '100%', height: '100%', transformOrigin: '50% 84%' }}
           >
-            <SealDrawing />
+            <motion.div
+              key={`beat-${beat.id}`}
+              data-seal-beat={beat.id ? beat.kind : ''}
+              animate={
+                beat.id === 0
+                  ? undefined
+                  : beat.kind === 'dive'
+                    ? { y: [-22, 6, 0], scale: [1.05, 0.95, 1] }
+                    : beat.kind === 'hop'
+                      ? { y: [0, -34, 0], scale: [1, 1.08, 1] }
+                      : { y: [0, -9, 0], scale: [1, 1.18, 0.92, 1] }
+              }
+              transition={{ duration: beat.kind === 'hop' ? HOP_MS / 1000 : 0.35, ease: 'easeOut' }}
+              style={{ width: '100%', height: '100%', transformOrigin: '50% 84%' }}
+            >
+              <motion.div
+                key={wiggle}
+                animate={
+                  phase === 'outro'
+                    ? { rotate: [0, 360], y: [0, -40, 0] }
+                    : state === 'swimming'
+                      ? reduced
+                        ? { y: 0 }
+                        : { y: [0, -4, 0], rotate: [-5, 5, -5] }
+                      : wiggle
+                        ? { rotate: [0, -6, 6, -3, 0] }
+                        : { y: 0 }
+                }
+                transition={
+                  phase === 'outro'
+                    ? { duration: OUTRO_MS / 2000, ease: 'easeInOut', repeat: Infinity, repeatDelay: 0.8 }
+                    : state === 'swimming'
+                      ? { duration: swim ? swim.ms / swim.strokes / 1000 : 0.5, repeat: Infinity, ease: 'easeInOut' }
+                      : { duration: 0.4 }
+                }
+                style={{ width: '100%', height: '100%', transform: `scaleX(${facing})` }}
+              >
+                <SealDrawing />
+              </motion.div>
+            </motion.div>
           </motion.div>
         </motion.div>
 
@@ -344,18 +429,36 @@ function wakeDots(trail: Pt[]): Pt[] {
   return out;
 }
 
-/** The stage's size in px; before layout (and in jsdom, which has none) the viewport, capped. */
+/**
+ * The stage's size in px, kept current by a ResizeObserver (so iOS toolbars settling or the
+ * Shell's entrance transition can't leave the seal on a stale size). It reads layout size,
+ * which a transform doesn't change. Before layout, and in jsdom without a ResizeObserver, the
+ * viewport (capped).
+ */
 function useStageSize(ref: RefObject<HTMLDivElement | null>) {
   const fallback = () => ({ w: Math.min(window.innerWidth, STAGE_MAX_WIDTH_PX), h: window.innerHeight });
   const [size, setSize] = useState(fallback);
   useLayoutEffect(() => {
-    const measure = () => {
-      const r = ref.current?.getBoundingClientRect();
-      setSize(r && r.width > 0 && r.height > 0 ? { w: r.width, h: r.height } : fallback());
+    const el = ref.current;
+    const set = (w: number, h: number) => {
+      const next = w > 0 && h > 0 ? { w, h } : fallback();
+      setSize((prev) => (prev.w === next.w && prev.h === next.h ? prev : next));
     };
+    const measure = () => set(el?.offsetWidth ?? 0, el?.offsetHeight ?? 0);
     measure();
     window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
+    let observer: ResizeObserver | undefined;
+    if (el && typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver((entries) => {
+        const box = entries[entries.length - 1]?.contentRect;
+        if (box) set(box.width, box.height);
+      });
+      observer.observe(el);
+    }
+    return () => {
+      window.removeEventListener('resize', measure);
+      observer?.disconnect();
+    };
   }, [ref]);
   return size;
 }
