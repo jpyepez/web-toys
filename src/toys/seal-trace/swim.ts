@@ -48,7 +48,37 @@ export function resample(route: readonly Pt[], step = STEP_PX): Pt[] {
   return out;
 }
 
-/** Body rotation (deg) for travelling from `a` to `b`, given which way the seal faces (1 right, -1 left). */
+/**
+ * A stretch only turns the seal round when it moves sideways by at least this much (px).
+ * Near-vertical stretches keep the facing it had, so a wobbly up-or-down line doesn't
+ * make it flicker left and right.
+ */
+export const TURN_DX_PX = 6;
+
+/**
+ * Which way the seal faces (1 right, -1 left) at each route point: the way the stretch
+ * ahead goes sideways, so it turns round when the route does. `from` is the facing it
+ * starts the swim with, kept until a stretch clearly goes one way.
+ */
+export function routeFacings(route: readonly Pt[], from: number): number[] {
+  const out: number[] = [];
+  let face = from;
+  for (let i = 0; i < route.length; i++) {
+    const next = route[Math.min(i + 1, route.length - 1)];
+    const dx = next.x - route[i].x;
+    if (Math.abs(dx) >= TURN_DX_PX) face = dx < 0 ? -1 : 1;
+    out.push(face);
+  }
+  // The last point has no stretch ahead: it keeps the facing it arrived with.
+  if (out.length > 1) out[out.length - 1] = out[out.length - 2];
+  return out;
+}
+
+/**
+ * Body rotation (deg) for travelling from `a` to `b`, given which way the seal faces
+ * (1 right, -1 left). The angle is in the seal's own mirrored frame, so it must be
+ * applied inside the left/right mirror: then a positive angle always dips the nose.
+ */
 export function headingDeg(a: Pt, b: Pt, facing: number): number {
   const dx = (b.x - a.x) * facing;
   const dy = b.y - a.y;
@@ -57,10 +87,13 @@ export function headingDeg(a: Pt, b: Pt, facing: number): number {
   return Math.max(-MAX_HEADING_DEG, Math.min(MAX_HEADING_DEG, deg));
 }
 
-/** Rotation at each route point: the heading of the stretch ahead, eased with its neighbours. */
-export function routeHeadings(route: readonly Pt[], facing: number): number[] {
+/**
+ * Rotation at each route point: the heading of the stretch ahead, in the facing the seal
+ * has there (one per point, from `routeFacings`), eased with its neighbours.
+ */
+export function routeHeadings(route: readonly Pt[], facings: readonly number[]): number[] {
   if (route.length < 2) return route.map(() => 0);
-  const seg = route.slice(1).map((p, i) => headingDeg(route[i], p, facing));
+  const seg = route.slice(1).map((p, i) => headingDeg(route[i], p, facings[i]));
   const at = route.map((_, i) => seg[Math.min(i, seg.length - 1)]);
   return at.map((h, i) => (at[Math.max(0, i - 1)] + 2 * h + at[Math.min(at.length - 1, i + 1)]) / 4);
 }

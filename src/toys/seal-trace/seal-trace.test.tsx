@@ -220,4 +220,26 @@ describe('Seal Trace — the seal heads where the line goes', () => {
     expect(right).toBe(0);
     expect(up).not.toBe(right);
   });
+
+  it('rests facing the way it swam: left after a line drawn to the left, right after one to the right', () => {
+    const facing = () => document.querySelector('[data-seal-facing]')!.getAttribute('data-seal-facing');
+    render(<SealTrace onComplete={vi.fn()} />);
+    expect(facing()).toBe('1');
+    draw({ x: HOME.x - 5, y: HOME.y - 40 }, { x: HOME.x - 160, y: HOME.y - 60 });
+    advance(8000);
+    expect(sealState()).toBe('resting');
+    expect(facing()).toBe('-1');
+    draw({ x: HOME.x - 140, y: HOME.y - 80 }, { x: HOME.x + 60, y: HOME.y - 90 });
+    advance(8000);
+    expect(facing()).toBe('1');
+  });
+
+  it('keeps the mirror on its own element, never as an inline transform on an animated one', () => {
+    render(<SealTrace onComplete={vi.fn()} />);
+    draw({ x: HOME.x - 5, y: HOME.y - 40 }, { x: HOME.x - 160, y: HOME.y - 60 });
+    const seal = document.querySelector('[data-seal]')!;
+    for (const el of Array.from(seal.querySelectorAll<HTMLElement>('div:not([data-seal-facing])'))) {
+      expect(el.style.transform).not.toMatch(/scaleX\(/);
+    }
+  });
 });

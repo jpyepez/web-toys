@@ -6,7 +6,7 @@ import { SeaBackdrop } from './SeaBackdrop';
 import { DEMO_DURATION_MS, DEMO_TIMES, DEMO_TRACES, DEMO_TRACE_MS, IDLE_DEMO_DELAY_MS } from './demo';
 import { palette } from './palette';
 import { chime, flipArpeggio, splash } from './sounds';
-import { HOP_MS, netHeadingDeg, resample, routeHeadings, strokesFor, strokeTime } from './swim';
+import { HOP_MS, netHeadingDeg, resample, routeFacings, routeHeadings, strokesFor, strokeTime } from './swim';
 import {
   isTrace,
   planSwim,
@@ -35,7 +35,7 @@ const WAKE_STEP_PX = 16;
 const MAX_RAW_POINTS = 600;
 
 type SealState = 'resting' | 'tracing' | 'swimming';
-type Swim = { route: Pt[]; times: number[]; headings: number[]; ms: number; strokes: number };
+type Swim = { route: Pt[]; times: number[]; facings: number[]; headings: number[]; ms: number; strokes: number };
 type Beat = { id: number; kind: 'dive' | 'gulp' | 'hop' };
 type Splash = { id: number; at: Pt };
 type Phase = 'playing' | 'outro';
@@ -171,16 +171,20 @@ export function SealTrace({ onComplete, sound, haptics }: ToyProps) {
     if (finishing) route.push(px(SEAL_HOME));
     const ms = swimMs(route);
     const dir = route[route.length - 1].x - route[0].x;
-    const face = Math.abs(dir) > 1 ? (dir < 0 ? -1 : 1) : facing;
-    setFacing(face);
-    // Dense keyframes, timed as strokes and glides (steady with reduced motion), each with its heading.
+    const netFace = Math.abs(dir) > 1 ? (dir < 0 ? -1 : 1) : facing;
+    // Dense keyframes, timed as strokes and glides (steady with reduced motion), each with
+    // the way the seal faces there and its heading: it turns round wherever the route does,
+    // so it never swims tail-first (e.g. out right to a line that then runs left).
     const dense = resample(route);
+    const facings = routeFacings(dense, facing);
     const strokes = strokesFor(ms);
     const share = routeTimes(dense);
     const times = reduced ? share : share.map((f) => strokeTime(f, strokes));
-    setHeading(Math.round(netHeadingDeg(route, face)));
+    // It rests facing the way it arrived.
+    setFacing(facings[facings.length - 1]);
+    setHeading(Math.round(netHeadingDeg(route, netFace)));
     setTrail(path);
-    setSwim({ route: dense, times, headings: routeHeadings(dense, face), ms, strokes });
+    setSwim({ route: dense, times, facings, headings: routeHeadings(dense, facings), ms, strokes });
     put('swimming');
     const leaving = Math.hypot(start.x - px(SEAL_HOME).x, start.y - px(SEAL_HOME).y) < 8;
     if (leaving) {
@@ -335,51 +339,63 @@ export function SealTrace({ onComplete, sound, haptics }: ToyProps) {
             zIndex: 2,
           }}
         >
+          {/* The left/right mirror is Motion's own `scaleX`, on an element of its own outside
+              the heading. An inline `transform` on an element Motion animates is overwritten
+              (the seal snapped back to face right after a swim left), and a heading applied
+              outside the mirror tilts a left-facing seal the wrong way. */}
           <motion.div
-            data-seal-heading=""
+            data-seal-facing={facing}
             initial={false}
-            animate={{ rotate: swim ? swim.headings : 0 }}
+            animate={{ scaleX: swim ? swim.facings : facing }}
             transition={swim ? { duration: swim.ms / 1000, times: swim.times, ease: 'linear' } : { duration: 0.2 }}
             style={{ width: '100%', height: '100%', transformOrigin: '50% 84%' }}
           >
             <motion.div
-              key={`beat-${beat.id}`}
-              data-seal-beat={beat.id ? beat.kind : ''}
-              animate={
-                beat.id === 0
-                  ? undefined
-                  : beat.kind === 'dive'
-                    ? { y: [-22, 6, 0], scale: [1.05, 0.95, 1] }
-                    : beat.kind === 'hop'
-                      ? { y: [0, -34, 0], scale: [1, 1.08, 1] }
-                      : { y: [0, -9, 0], scale: [1, 1.18, 0.92, 1] }
-              }
-              transition={{ duration: beat.kind === 'hop' ? HOP_MS / 1000 : 0.35, ease: 'easeOut' }}
+              data-seal-heading=""
+              initial={false}
+              animate={{ rotate: swim ? swim.headings : 0 }}
+              transition={swim ? { duration: swim.ms / 1000, times: swim.times, ease: 'linear' } : { duration: 0.2 }}
               style={{ width: '100%', height: '100%', transformOrigin: '50% 84%' }}
             >
               <motion.div
-                key={wiggle}
+                key={`beat-${beat.id}`}
+                data-seal-beat={beat.id ? beat.kind : ''}
                 animate={
-                  phase === 'outro'
-                    ? { rotate: [0, 360], y: [0, -40, 0] }
-                    : state === 'swimming'
-                      ? reduced
-                        ? { y: 0 }
-                        : { y: [0, -4, 0], rotate: [-5, 5, -5] }
-                      : wiggle
-                        ? { rotate: [0, -6, 6, -3, 0] }
-                        : { y: 0 }
+                  beat.id === 0
+                    ? undefined
+                    : beat.kind === 'dive'
+                      ? { y: [-22, 6, 0], scale: [1.05, 0.95, 1] }
+                      : beat.kind === 'hop'
+                        ? { y: [0, -34, 0], scale: [1, 1.08, 1] }
+                        : { y: [0, -9, 0], scale: [1, 1.18, 0.92, 1] }
                 }
-                transition={
-                  phase === 'outro'
-                    ? { duration: OUTRO_MS / 2000, ease: 'easeInOut', repeat: Infinity, repeatDelay: 0.8 }
-                    : state === 'swimming'
-                      ? { duration: swim ? swim.ms / swim.strokes / 1000 : 0.5, repeat: Infinity, ease: 'easeInOut' }
-                      : { duration: 0.4 }
-                }
-                style={{ width: '100%', height: '100%', transform: `scaleX(${facing})` }}
+                transition={{ duration: beat.kind === 'hop' ? HOP_MS / 1000 : 0.35, ease: 'easeOut' }}
+                style={{ width: '100%', height: '100%', transformOrigin: '50% 84%' }}
               >
-                <SealDrawing />
+                <motion.div
+                  key={wiggle}
+                  animate={
+                    phase === 'outro'
+                      ? { rotate: [0, 360], y: [0, -40, 0] }
+                      : state === 'swimming'
+                        ? reduced
+                          ? { y: 0 }
+                          : { y: [0, -4, 0], rotate: [-5, 5, -5] }
+                        : wiggle
+                          ? { rotate: [0, -6, 6, -3, 0] }
+                          : { y: 0 }
+                  }
+                  transition={
+                    phase === 'outro'
+                      ? { duration: OUTRO_MS / 2000, ease: 'easeInOut', repeat: Infinity, repeatDelay: 0.8 }
+                      : state === 'swimming'
+                        ? { duration: swim ? swim.ms / swim.strokes / 1000 : 0.5, repeat: Infinity, ease: 'easeInOut' }
+                        : { duration: 0.4 }
+                  }
+                  style={{ width: '100%', height: '100%' }}
+                >
+                  <SealDrawing />
+                </motion.div>
               </motion.div>
             </motion.div>
           </motion.div>
