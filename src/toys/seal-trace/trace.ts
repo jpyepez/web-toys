@@ -89,8 +89,8 @@ export function closestOnPath(path: readonly Pt[], p: Pt): { dist: number; s: nu
 /**
  * Plans a swim: from where the seal rests, to the drawn line and along it. Every
  * uncaught fish within the radius of the drawn line is caught, in the order the seal reaches
- * them. If none is, the route bends on to the uncaught fish nearest the line's
- * end, so every Trace that counts makes progress.
+ * them. The seal always follows the drawn line and never turns toward a fish on its own:
+ * a line that passes near no fish is just a swim, and the seal waits to be traced again.
  */
 export function planSwim(
   seal: Pt,
@@ -108,12 +108,6 @@ export function planSwim(
     .filter((c) => c.dist <= radius)
     .sort((a, b) => a.s - b.s)
     .map(({ id, s }) => ({ id, s: s + lead }));
-  if (catches.length === 0 && uncaught.length > 0) {
-    const end = route[route.length - 1];
-    const nearest = uncaught.reduce((a, b) => (dist(a, end) <= dist(b, end) ? a : b));
-    route.push({ x: nearest.x, y: nearest.y });
-    catches.push({ id: nearest.id, s: pathLength(route) });
-  }
   return { route, catches };
 }
 

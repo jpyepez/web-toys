@@ -93,11 +93,18 @@ describe('Seal Trace — a Trace moves the seal', () => {
     expect(document.querySelector('[data-fish="3"]')).toHaveAttribute('data-fish-caught', 'true');
   });
 
-  it('bends a path that misses every fish to the nearest one: every Trace makes progress', () => {
-    render(<SealTrace onComplete={vi.fn()} />);
+  it('a line that misses every fish is just a swim: nothing caught, and the seal can be traced again', () => {
+    const onComplete = vi.fn();
+    render(<SealTrace onComplete={onComplete} />);
     draw({ x: 20, y: 740 }, { x: 20, y: 700 });
+    expect(sealState()).toBe('swimming');
     advance(8000);
-    expect(caught()).toBeGreaterThanOrEqual(1);
+    expect(caught()).toBe(0);
+    expect(document.querySelectorAll('[data-fish-caught="true"]')).toHaveLength(0);
+    expect(sealState()).toBe('resting');
+    expect(onComplete).not.toHaveBeenCalled();
+    catchByTrace(0);
+    expect(caught()).toBe(1);
   });
 
   it('keeps a caught fish caught, and ignores a new Trace during a swim', () => {

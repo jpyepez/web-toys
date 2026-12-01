@@ -124,8 +124,9 @@ draws the route and never carries the Critter, and the whole path matters, not j
 direction or speed. Distinct from a **Drag** (nothing is attached to the finger) and from a
 **Swipe** (a Swipe is one quick stroke that launches; a Trace is a route followed afterwards).
 It can't be done wrong: the line is smoothed and capped in length, any real Trace of any shape
-moves the Critter, and a line that passes near nothing still bends on to the nearest thing left
-to gather, so every Trace makes progress. A tap or a tiny Trace does nothing, and the Critter
+moves the Critter, and the Critter always follows the line it was given, never turning off it
+on its own. A line that passes near nothing is just a swim: nothing is lost, tries are
+unlimited, and the Critter waits to be traced again. A tap or a tiny Trace does nothing, and the Critter
 waits to be traced again. A new Trace is ignored while the Critter is still following the last
 one, and nothing gathered is ever undone. The seventh non-tap core interaction in the collection.
 _Avoid_: draw, scribble, path (as gesture names); reserve "swim" for what the seal does in

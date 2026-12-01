@@ -69,25 +69,27 @@ describe('Seal Trace — planning a swim', () => {
   });
 
   it('never catches a fish outside the radius, or one already caught', () => {
-    const { catches } = planSwim(seal, line(0, 0, 400, 400), [{ id: 9, x: 0, y: 400, caught: false }, ...fish.slice(3)], 10);
-    expect(catches.map((c) => c.id)).not.toContain(3);
+    // fish 9 sits on the line, fish 8 is ~283px off it, fish 3 is on it but already caught
+    const near = { id: 9, x: 200, y: 200, caught: false };
+    const off = { id: 8, x: 0, y: 400, caught: false };
+    const { catches } = planSwim(seal, line(0, 0, 400, 400), [near, off, ...fish.slice(3)], 10);
     expect(catches.map((c) => c.id)).toEqual([9]);
   });
 
-  it('bends a path that catches nothing to the nearest uncaught fish', () => {
-    const { route, catches } = planSwim(seal, line(0, 0, 0, -200), fish);
-    const far = fish.filter((f) => !f.caught).every((f) => closestOnPath(line(0, 0, 0, -200), f).dist > CATCH_RADIUS_PX);
+  it('a path that catches nothing is just a swim along the line: no catch, no detour', () => {
+    const path = line(0, 0, 0, -200);
+    const far = fish.filter((f) => !f.caught).every((f) => closestOnPath(path, f).dist > CATCH_RADIUS_PX);
     expect(far).toBe(true);
-    expect(catches).toHaveLength(1);
-    // the uncaught fish nearest the line's end (0,-200) is fish 0 at (100,20)
-    expect(catches[0].id).toBe(0);
-    expect(route[route.length - 1]).toEqual({ x: 100, y: 20 });
+    const { route, catches } = planSwim(seal, path, fish);
+    expect(catches).toHaveLength(0);
+    expect(route[route.length - 1]).toEqual(path[path.length - 1]);
   });
 
-  it('catches at least one fish on every Trace while any fish is left', () => {
+  it('always ends the route where the drawn line ends, never at a fish off the line', () => {
     for (let i = 0; i < 20; i++) {
       const path = line(i * 13, -i * 40, i * 29, 700 - i * 31);
-      expect(planSwim(seal, path, fish).catches.length).toBeGreaterThanOrEqual(1);
+      const { route } = planSwim(seal, path, fish);
+      expect(route[route.length - 1]).toEqual(path[path.length - 1]);
     }
   });
 });
