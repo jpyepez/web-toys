@@ -55,7 +55,7 @@ export function outOfGamut(col: Oklch): boolean {
  * WHY THIS IS NOT PER-CHANNEL CLAMPING. sRGB's chroma ceiling collapses as
  * lightness drops on the warm side — at L 0.50 hue 20 allows C 0.20, but the
  * house shadow formula (`shade`, which LOWERS lightness and RAISES chroma) lands
- * that same hue at L 0.38 C 0.155, where the ceiling is 0.10. Clamping the
+ * that same hue at L 0.38 C 0.155, where the ceiling is 0.154. Clamping the
  * resulting channels drives G and B to zero, which does not merely desaturate
  * the colour: it moves its hue toward pure red and its lightness below the value
  * the palette was derived to. Every ΔL the palette asserts is then a claim about
@@ -86,19 +86,15 @@ export function toGamut(col: Oklch): Oklch {
  * says it is — see `toGamut`.
  */
 export function hex(col: Oklch): string {
-  const [r, g, b] = oklchToLinear(toGamut(col));
-  const to255 = (x: number) => Math.round(clamp01(gamma(clamp01(x))) * 255);
-  return (
-    '#' +
-    [to255(r), to255(g), to255(b)]
-      .map((n) => n.toString(16).padStart(2, '0'))
-      .join('')
-  );
+  return fromSrgb(srgb(col));
 }
 
-/** Normalised sRGB triple in 0..1 — what the multiply arithmetic works in. */
+/**
+ * The landed colour as a normalised sRGB triple in 0..1 — what the multiply
+ * arithmetic works in. Gamut-mapped like `hex`, so the two always agree.
+ */
 export function srgb(col: Oklch): [number, number, number] {
-  const [r, g, b] = oklchToLinear(col);
+  const [r, g, b] = oklchToLinear(toGamut(col));
   return [clamp01(gamma(clamp01(r))), clamp01(gamma(clamp01(g))), clamp01(gamma(clamp01(b)))];
 }
 
@@ -128,10 +124,9 @@ export function inkOverPaper(
   const p = srgb(paper);
   let clipped = false;
   const out = t.map((tc, i) => {
-    const pc = p[i] || 1e-6;
-    const v = tc / pc;
-    if (v > 1) clipped = true;
-    return clamp01(v);
+    if (tc > p[i]) clipped = true;
+    // A black paper channel prints black whatever the ink, so its ink is 0.
+    return p[i] > 0 ? clamp01(tc / p[i]) : 0;
   }) as [number, number, number];
   return { hex: fromSrgb(out), clipped };
 }
