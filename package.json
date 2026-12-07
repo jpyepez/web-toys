@@ -9,8 +9,10 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:oracles": "vitest run .oracle.property.test",
     "test:e2e": "playwright test",
-    "typecheck": "tsc -b --noEmit"
+    "typecheck": "tsc -b --noEmit",
+    "lint:oracles": "eslint --no-inline-config src"
   },
   "dependencies": {
     "@tanstack/react-router": "^1.170.46",
@@ -21,13 +23,18 @@
   "devDependencies": {
     "@playwright/test": "^1.65.1",
     "@resvg/resvg-js": "^2.6.2",
+    "@tanstack/eslint-plugin-oracles": "^0.0.1",
+    "@tanstack/oracles": "^0.0.1",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.13",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "@typescript-eslint/parser": "^8",
     "@vitejs/plugin-react": "^6.3.0",
+    "eslint": "^9",
+    "fast-check": "^4",
     "jsdom": "^31.0.1",
     "typescript": "^5.9.3",
     "vite": "^8.4.0",
