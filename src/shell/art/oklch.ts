@@ -13,7 +13,7 @@
 
 export type Oklch = { l: number; c: number; h: number };
 
-const clamp01 = (n: number) => (n < 0 ? 0 : n > 1 ? 1 : n);
+const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 
 /** Linear-light channel → sRGB gamma-encoded channel. */
 function gamma(x: number): number {
@@ -41,12 +41,18 @@ function oklchToLinear({ l, c, h }: Oklch): [number, number, number] {
   ];
 }
 
-/** True when the colour falls outside sRGB — the panel surfaces this. */
+/**
+ * True when the colour falls outside sRGB — the panel surfaces this. Strict:
+ * the 1e-12 only absorbs float error, so the mapping below is monotone in
+ * chroma. A non-finite chroma gives NaN channels, which count as outside.
+ */
 export function outOfGamut(col: Oklch): boolean {
-  const [r, g, b] = oklchToLinear(col);
-  const e = 0.0005;
-  return r < -e || r > 1 + e || g < -e || g > 1 + e || b < -e || b > 1 + e;
+  const e = 1e-12;
+  return !oklchToLinear(col).every((x) => x >= -e && x <= 1 + e);
 }
+
+/** No sRGB colour reaches this OKLCH chroma (the most saturated is about 0.32). */
+const MAX_CHROMA = 0.5;
 
 /**
  * The nearest in-sRGB colour with the SAME lightness and hue, reached by
@@ -55,8 +61,8 @@ export function outOfGamut(col: Oklch): boolean {
  * WHY THIS IS NOT PER-CHANNEL CLAMPING. sRGB's chroma ceiling collapses as
  * lightness drops on the warm side — at L 0.50 hue 20 allows C 0.20, but the
  * house shadow formula (`shade`, which LOWERS lightness and RAISES chroma) lands
- * that same hue at L 0.38 C 0.155, where the ceiling is 0.154. Clamping the
- * resulting channels drives G and B to zero, which does not merely desaturate
+ * that same hue at L 0.38 C 0.20, where the ceiling is 0.154. Clamping the
+ * resulting channels drives G to zero, which does not merely desaturate
  * the colour: it moves its hue toward pure red and its lightness below the value
  * the palette was derived to. Every ΔL the palette asserts is then a claim about
  * a colour that is not the one on screen.
@@ -69,7 +75,8 @@ export function outOfGamut(col: Oklch): boolean {
 export function toGamut(col: Oklch): Oklch {
   if (!outOfGamut(col)) return col;
   let lo = 0;
-  let hi = col.c;
+  // Capped, so a huge or infinite chroma searches the same range as any other.
+  let hi = Math.min(col.c, MAX_CHROMA);
   // 24 halvings resolves chroma far finer than an 8-bit channel can express.
   for (let i = 0; i < 24; i++) {
     const mid = (lo + hi) / 2;
@@ -94,12 +101,13 @@ export function hex(col: Oklch): string {
  * arithmetic works in. Gamut-mapped like `hex`, so the two always agree.
  */
 export function srgb(col: Oklch): [number, number, number] {
+  // gamma maps 0..1 into 0..1, so only its input needs the guard.
   const [r, g, b] = oklchToLinear(toGamut(col));
-  return [clamp01(gamma(clamp01(r))), clamp01(gamma(clamp01(g))), clamp01(gamma(clamp01(b)))];
+  return [gamma(clamp01(r)), gamma(clamp01(g)), gamma(clamp01(b))];
 }
 
 function fromSrgb([r, g, b]: [number, number, number]): string {
-  const to255 = (x: number) => Math.round(clamp01(x) * 255);
+  const to255 = (x: number) => Math.round(x * 255);
   return (
     '#' +
     [to255(r), to255(g), to255(b)].map((n) => n.toString(16).padStart(2, '0')).join('')
@@ -124,9 +132,11 @@ export function inkOverPaper(
   const p = srgb(paper);
   let clipped = false;
   const out = t.map((tc, i) => {
-    if (tc > p[i]) clipped = true;
     // A black paper channel prints black whatever the ink, so its ink is 0.
-    return p[i] > 0 ? clamp01(tc / p[i]) : 0;
+    if (p[i] === 0) return (clipped ||= tc > 0, 0);
+    // Lighter than the paper: full ink, the closest multiply can get.
+    if (tc > p[i]) return (clipped = true, 1);
+    return tc / p[i];
   }) as [number, number, number];
   return { hex: fromSrgb(out), clipped };
 }
