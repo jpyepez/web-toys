@@ -148,30 +148,43 @@ export function inkOverPaper(
  * A real shadow is lit by ambient light rather than by the key, so it is a
  * DIFFERENT COLOUR: darker, hue-rotated toward the ambient, and equal or higher
  * in chroma. Callers never hand-pick a shadow value; they call this.
+ *
+ * Keeping the chroma up is the caller's job: pass `dc` ≥ 0. A negative `dc`
+ * is honoured and lowers chroma, never below 0. Lightness stays in 0..1 and
+ * hue in 0..360 whatever the offsets.
  */
 export function shade(
   base: Oklch,
   opts: { dl: number; hueRotate: number; dc: number },
 ): Oklch {
   return {
-    l: Math.max(0, base.l - opts.dl),
+    l: clamp01(base.l - opts.dl),
     c: Math.max(0, base.c + opts.dc),
-    h: (base.h + opts.hueRotate + 360) % 360,
+    h: wrapHue(base.h + opts.hueRotate),
   };
 }
 
 /** The highlight counterpart — rotates toward the light rather than the ambient. */
 export function tint(base: Oklch, opts: { dl: number; hueRotate: number }): Oklch {
   return {
-    l: Math.min(1, base.l + opts.dl),
+    l: clamp01(base.l + opts.dl),
     c: base.c,
-    h: (base.h + opts.hueRotate + 360) % 360,
+    h: wrapHue(base.h + opts.hueRotate),
   };
 }
+
+/** An angle in degrees, brought into 0..360 however many turns it makes. */
+const wrapHue = (deg: number) => ((deg % 360) + 360) % 360;
 
 /** Perceptual lightness distance — RULE 3's ΔL assertion, in one place. */
 export function deltaL(a: Oklch, b: Oklch): number {
   return Math.abs(a.l - b.l);
 }
 
-export const css = (col: Oklch) => `oklch(${col.l.toFixed(3)} ${col.c.toFixed(3)} ${col.h.toFixed(1)})`;
+/**
+ * OKLCH → a CSS `oklch()` string. Chroma prints capped at 1: the browser lowers
+ * chroma onto the screen's gamut anyway, so the colour drawn is the same, and an
+ * uncapped 1e21 or Infinity would print as text CSS rejects.
+ */
+export const css = (col: Oklch) =>
+  `oklch(${col.l.toFixed(3)} ${Math.min(col.c, 1).toFixed(3)} ${col.h.toFixed(1)})`;
