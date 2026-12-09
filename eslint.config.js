@@ -7,7 +7,7 @@ import tsParser from '@typescript-eslint/parser';
 
 export default [
   { files: ['**/*.{ts,tsx}'], languageOptions: { parser: tsParser } },
-  { ignores: ['dist/**', 'dev-dist/**', 'test-results/**', '.dmux/**'] },
+  { ignores: ['dist/**', 'dev-dist/**', 'test-results/**'] },
   oracles.configs.recommended,
   oracles.configs.production,
 ];
