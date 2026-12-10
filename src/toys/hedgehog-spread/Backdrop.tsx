@@ -1,64 +1,75 @@
-import { useMemo } from 'react';
-import { leafLitter } from './scene';
+import { memo, useMemo } from 'react';
+import { buildWoods, type WoodsArt } from './woods-scene';
+import { WOODS, WOODS_SEED } from './woods-config';
 import { palette } from './palette';
 
+const LEAF_FILL = { orange: palette.leafOrange, red: palette.leafRed, gold: palette.leafGold } as const;
+
 /**
- * The autumn scene: bottom-anchored layers (ADR-0005). The air and the trunks
- * are a square slice layer; the ground is a bottom band whose height is the
- * CSS length `--hh-ground`, set on the Toy's root so the hedgehogs' feet can
- * share it; the leaf litter is a square slice layer anchored at the bottom.
- * Fills only, no stroke. A placeholder for a later art ticket.
+ * The woods' static plates, shared by the live backdrop, the Card preview and the
+ * lab's frame view, so they can never be three drawings of one place.
+ *
+ * Paint order IS depth order: the air, the trunks (contour, fill, the shaded foot,
+ * bark), then the floor in front of them with its contour along the far rim, the
+ * deep patches and the drift on the floor, then the fallen leaves. Light comes from
+ * above. Every fill is a palette token and every line a filled path; there is no
+ * `stroke`.
  */
+export const WoodsPlates = memo(function WoodsPlates({ art }: { art: WoodsArt }) {
+  const { frame } = art;
+  return (
+    <>
+      <rect data-woods-layer="air" x={-2} y={-2} width={frame.w + 4} height={frame.h + 4} fill={palette.air} />
+      {art.trunks.map((t, i) => (
+        <g key={i} data-woods-layer="trunk">
+          <path d={t.ink} fill={palette.contour} />
+          <path d={t.d} fill={palette.trunk} />
+          <path d={t.shade} fill={palette.trunkShade} />
+          {t.bark.map((b, j) => (
+            <path key={j} d={b} fill={palette.trunkShade} />
+          ))}
+        </g>
+      ))}
+      <g data-woods-layer="floor">
+        <path d={art.floorInk} fill={palette.contour} />
+        <path d={art.floor} fill={palette.ground} />
+      </g>
+      <g data-woods-layer="deep">
+        {art.deep.map((p, i) => (
+          <path key={i} d={p.d} fill={palette.groundDeep} />
+        ))}
+      </g>
+      <g data-woods-layer="drift">
+        {art.drift.map((p, i) => (
+          <path key={i} d={p.d} fill={palette.litter} />
+        ))}
+      </g>
+      <g data-woods-layer="leaves">
+        {art.leaves.map((l, i) => (
+          <path key={i} d={l.d} fill={LEAF_FILL[l.tone]} />
+        ))}
+      </g>
+    </>
+  );
+});
 
-const TRUNKS: ReadonlyArray<readonly [number, number]> = [
-  [8, 9],
-  [46, 6],
-  [86, 10],
-];
-
-export function LeafLitterLayer() {
-  const leaves = useMemo(() => leafLitter(), []);
-  const fill = { orange: palette.leafOrange, red: palette.leafRed, gold: palette.leafGold };
+/**
+ * The live scene behind the hedgehogs — absolute, full-bleed, never a hit target.
+ * Sized from the Toy root's MEASURED size (`w`, `h` in px), the same measurement
+ * the hedgehogs are placed from (ADR-0005), so the floor is always under them.
+ */
+export function Backdrop({ w, h }: { w: number; h: number }) {
+  const art = useMemo(() => buildWoods(WOODS, Math.max(1, w), Math.max(1, h), WOODS_SEED), [w, h]);
   return (
     <svg
-      data-layer="litter"
-      viewBox="0 0 100 100"
-      preserveAspectRatio="xMidYMax slice"
+      data-hedgehog-backdrop=""
+      viewBox={`0 0 ${art.frame.w} ${art.frame.h}`}
+      // The viewBox aspect IS the root's aspect, so `none` distorts nothing.
+      preserveAspectRatio="none"
       aria-hidden="true"
       style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}
     >
-      {leaves.map((l, i) => (
-        <path key={i} d={l.d} fill={fill[l.tone]} />
-      ))}
+      <WoodsPlates art={art} />
     </svg>
-  );
-}
-
-export function Backdrop() {
-  return (
-    <div data-hedgehog-backdrop="" aria-hidden="true" style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
-      <svg
-        data-layer="air"
-        viewBox="0 0 100 100"
-        preserveAspectRatio="xMidYMid slice"
-        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
-      >
-        <rect x={-2} y={-2} width={104} height={104} fill={palette.air} />
-        {TRUNKS.map(([x, w]) => (
-          <path key={x} d={`M${x} -2 L${x + w} -2 L${x + w * 0.9} 70 L${x + w * 0.1} 70 Z`} fill={palette.trunk} />
-        ))}
-      </svg>
-      <svg
-        data-layer="ground"
-        viewBox="0 0 100 100"
-        preserveAspectRatio="none"
-        style={{ position: 'absolute', left: 0, right: 0, bottom: 0, width: '100%', height: 'var(--hh-ground)' }}
-      >
-        <path d="M0 8 Q25 0 50 6 T100 4 L100 100 L0 100 Z" fill={palette.ground} />
-        <path d="M0 55 Q30 45 60 58 T100 50 L100 100 L0 100 Z" fill={palette.groundDeep} />
-        <path d="M0 82 Q40 74 100 84 L100 100 L0 100 Z" fill={palette.litter} />
-      </svg>
-      <LeafLitterLayer />
-    </div>
   );
 }

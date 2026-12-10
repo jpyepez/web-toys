@@ -14,6 +14,8 @@
  * dealing new ones.
  */
 
+import { FOOT_FRACTION } from './anchors';
+
 export type Facing = 'left' | 'right';
 
 /** One play's random choices, independent of the stage size. */
@@ -35,8 +37,8 @@ export type StageSize = { w: number; h: number };
 export const GROUND_SHARE = 0.72;
 /** The top of the ground band is a wavy grass edge: keep hedgehogs this share of the band below it. */
 export const GRASS_EDGE_SHARE = 0.08;
-/** The drawing's feet stand at 88% of its square box, so 12% of the box is below the feet. */
-export const BELOW_FEET = 0.12;
+/** The share of the drawing's square box below its feet (`FOOT_FRACTION` is where they stand). */
+export const BELOW_FEET = 1 - FOOT_FRACTION;
 /** The wanted hedgehog width: `clamp(110px, 34vw, 170px)`, before any shrink to fit. */
 export const MIN_W = 110;
 export const MAX_W = 170;
@@ -70,14 +72,18 @@ export function drawLayout(random: () => number = Math.random): LayoutDraw {
   return { mirror, nudge, facing };
 }
 
-/** The draw placed on a stage of this size. */
-export function placeHedgehogs(draw: LayoutDraw, stage: StageSize): Layout {
+/**
+ * A hedgehog's width in px on a stage of this size: the wanted width, shrunk
+ * until the slots, nudged as far as they can go, still clear each other. It
+ * does not depend on the draw, so the scene can size itself from it.
+ */
+export function hedgehogWidth(stage: StageSize): number {
   const ground = stage.h * GROUND_SHARE;
   const edge = ground * GRASS_EDGE_SHARE;
   // Nudged as far as they can go, two slots lose 2 * JITTER of their room apart.
   const rowK = ROW_GAP - 2 * JITTER;
   const colK = COLUMN_GAP - 2 * JITTER;
-  const width = Math.max(
+  return Math.max(
     0,
     Math.min(
       clamp(stage.w * W_SHARE, MIN_W, MAX_W),
@@ -87,6 +93,13 @@ export function placeHedgehogs(draw: LayoutDraw, stage: StageSize): Layout {
       (colK * stage.w) / (1 + colK),
     ),
   );
+}
+
+/** The draw placed on a stage of this size. */
+export function placeHedgehogs(draw: LayoutDraw, stage: StageSize): Layout {
+  const ground = stage.h * GROUND_SHARE;
+  const edge = ground * GRASS_EDGE_SHARE;
+  const width = hedgehogWidth(stage);
   const xRoom = Math.max(0, stage.w - width);
   const feetLo = width * BELOW_FEET;
   const feetRoom = Math.max(0, ground - edge - width);

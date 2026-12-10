@@ -21,6 +21,7 @@ import { FloeFrameView } from './FloeScene';
 import { KitchenFrameView } from './KitchenScene';
 import { PondFrameView } from './PondScene';
 import { SeaFrameView } from './SeaScene';
+import { WoodsFrameView } from './WoodsScene';
 import { check as checkCanopy } from '../toys/nestlings/canopy';
 import { ASPECTS, type AspectName } from './config';
 
@@ -475,6 +476,30 @@ const KNOB_GROUPS: Array<{ title: string; knobs: Knob[] }> = [
       { path: 'scenery.sea.cracks', label: 'cracks in the shelf', min: 0, max: 8, step: 1 },
     ],
   },
+  {
+    /*
+     * The woods — Hedgehog Spread's scene. Visible in the frame view with the `woods`
+     * background selected; the numbers harvest into `toys/hedgehog-spread/woods-config.ts`.
+     *
+     * Every SIZE is a multiple of a HEDGEHOG. The hedgehogs sit where the Toy's layout
+     * puts them; this tunes the floor, the trunks and the leaves around them.
+     */
+    title: 'Woods · Hedgehog Spread',
+    knobs: [
+      { path: 'scenery.woods.rimRise', label: 'rim rise', min: 0, max: 0.5, step: 0.01, note: 'in hedgehogs, above the ground band' },
+      { path: 'scenery.woods.rimLobe', label: 'rim lobe', min: 0.02, max: 0.0625, step: 0.0025, note: 'in hedgehogs — capped at 1/16' },
+      { path: 'scenery.woods.trunkGap', label: 'trunk spacing', min: 1, max: 4, step: 0.05, note: 'in hedgehogs' },
+      { path: 'scenery.woods.trunkWidth', label: 'trunk width', min: 0.15, max: 0.7, step: 0.01, note: 'in hedgehogs' },
+      { path: 'scenery.woods.trunkVary', label: 'trunk width varies', min: 0, max: 0.8, step: 0.01 },
+      { path: 'scenery.woods.trunkSink', label: 'trunk behind the rim', min: 0.05, max: 0.8, step: 0.01, note: 'in hedgehogs' },
+      { path: 'scenery.woods.trunkShade', label: 'shaded foot', min: 0, max: 0.8, step: 0.01, note: 'in hedgehogs, above the rim' },
+      { path: 'scenery.woods.bark', label: 'bark marks per trunk', min: 0, max: 8, step: 1 },
+      { path: 'scenery.woods.patchR', label: 'deep patch half-width', min: 1.25, max: 3, step: 0.05, note: 'in hedgehogs — under 1.25 is a rival' },
+      { path: 'scenery.woods.leafSize', label: 'leaf length', min: 0.04, max: 0.125, step: 0.005, note: 'in hedgehogs — capped at 1/8' },
+      { path: 'scenery.woods.leafSpacing', label: 'leaf grid', min: 0.15, max: 0.8, step: 0.01, note: 'in hedgehogs' },
+      { path: 'scenery.woods.leafKeep', label: 'leaves kept', min: 0, max: 1, step: 0.01, note: 'at the front; fewer further back' },
+    ],
+  },
 ];
 
 
@@ -574,6 +599,8 @@ export function Lab() {
               <PondFrameView config={config} />
             ) : M.background === 'sea' ? (
               <SeaFrameView config={config} />
+            ) : M.background === 'woods' ? (
+              <WoodsFrameView config={config} />
             ) : M.background === 'sky' ? (
               <SkyFrameView config={config} />
             ) : (
@@ -636,7 +663,7 @@ export function Lab() {
           ))}
         </div>
         <div className="row modes">
-          {(['canopy', 'meadow', 'reef', 'barnyard', 'sky', 'floe', 'kitchen', 'pond', 'sea', 'glow', 'paper', 'motif', 'split'] as const).map((b) => (
+          {(['canopy', 'meadow', 'reef', 'barnyard', 'sky', 'floe', 'kitchen', 'pond', 'sea', 'woods', 'glow', 'paper', 'motif', 'split'] as const).map((b) => (
             <Tab key={b} label={b} on={M.background === b} onClick={() => { set('mode.background', b); set('scenery.motif.show', b === 'motif'); }} />
           ))}
         </div>

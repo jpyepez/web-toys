@@ -6,8 +6,9 @@ import type { Haptics } from '../../shell/haptics';
 import { Backdrop } from './Backdrop';
 import { GhostSpreadFingers } from './GhostSpreadFingers';
 import { Apple, HedgehogDrawing } from './HedgehogDrawing';
+import { APPLE_AT, APPLE_SIZE, FOOT_FRACTION } from './anchors';
 import { DEMO_DURATION_MS, DEMO_SPREAD_MS, DEMO_SPREADS, IDLE_DEMO_DELAY_MS, PEEK_FROM, PEEK_PROGRESS, PEEK_TO } from './demo';
-import { drawLayout, HEDGEHOGS, placeHedgehogs, type Facing, type StageSize } from './layout';
+import { BELOW_FEET, drawLayout, HEDGEHOGS, placeHedgehogs, type Facing, type StageSize } from './layout';
 import { palette } from './palette';
 import { snuffle } from './sounds';
 import { hold, initial, move, press, release, stageOf, type SpreadState } from './spread';
@@ -24,10 +25,15 @@ export const OUTRO_MS = 1800;
 export const TICK_MS = 50;
 /** Used for a hedgehog's width where layout gives none (jsdom). */
 const FALLBACK_WIDTH_PX = 120;
+const FEET_ORIGIN = `50% ${FOOT_FRACTION * 100}%`;
 const TRUNDLE_MS = 1400;
+/** In the Outro line each hedgehog gets a quarter of the stage, shrunk to fit it with this share to spare. */
+const LINE_FILL = 0.92;
+/** The Outro line's feet, as a share of the ground band up from the bottom. */
+const LINE_FEET = 0.2;
 
 type Phase = 'playing' | 'outro';
-type Place = { x: number; feet: number; facing: Facing };
+type Place = { x: number; feet: number; facing: Facing; scale: number };
 
 export function HedgehogSpread({ onComplete, sound, haptics }: ToyProps) {
   const [phase, setPhase] = useState<Phase>('playing');
@@ -88,8 +94,11 @@ export function HedgehogSpread({ onComplete, sound, haptics }: ToyProps) {
   const demoTarget = demoActive ? Array.from({ length: GOAL }, (_, i) => i).find((i) => !opened.includes(i)) : undefined;
 
   const outro = phase === 'outro';
+  const lineScale = Math.min(1, (LINE_FILL * stage.w) / GOAL / Math.max(1, layout.width));
   const place = (i: number): Place =>
-    outro ? { x: (0.17 + i * 0.2) * stage.w, feet: layout.ground * 0.2, facing: 'right' } : layout.spots[i];
+    outro
+      ? { x: ((i + 0.5) / GOAL) * stage.w, feet: layout.ground * LINE_FEET, facing: 'right', scale: lineScale }
+      : { ...layout.spots[i], scale: 1 };
 
   return (
     <main
@@ -113,7 +122,7 @@ export function HedgehogSpread({ onComplete, sound, haptics }: ToyProps) {
         } as React.CSSProperties
       }
     >
-      <Backdrop />
+      <Backdrop w={stage.w} h={stage.h} />
       {Array.from({ length: GOAL }, (_, i) => (
         <Hedgehog
           key={i}
@@ -236,9 +245,12 @@ function Hedgehog({ index, place, width: boxWidth, outro, demo, peek, onOpen, so
         width: 'var(--hh-w)',
         aspectRatio: '1 / 1',
         marginLeft: 'calc(var(--hh-w) / -2)',
-        // the feet stand at 88% of the box
-        marginBottom: 'calc(var(--hh-w) * -0.12)',
-        transition: `left ${TRUNDLE_MS}ms ease-in-out, bottom ${TRUNDLE_MS}ms ease-in-out`,
+        // the drawing's feet, not its box's bottom edge, stand on `feet`
+        marginBottom: `calc(var(--hh-w) * ${-BELOW_FEET})`,
+        // a plain transform, not Motion's: it shrinks the hedgehog into the Outro line
+        transform: `scale(${place.scale})`,
+        transformOrigin: FEET_ORIGIN,
+        transition: ['left', 'bottom', 'transform'].map((p) => `${p} ${TRUNDLE_MS}ms ease-in-out`).join(', '),
         touchAction: 'none',
         cursor: open ? 'default' : 'pointer',
         pointerEvents: outro ? 'none' : 'auto',
@@ -253,24 +265,32 @@ function Hedgehog({ index, place, width: boxWidth, outro, demo, peek, onOpen, so
             ? { duration: 0.5, repeat: Infinity, repeatDelay: 0.3, delay: index * 0.12 }
             : { duration: 0.45, ease: 'easeOut' }
         }
-        style={{ width: '100%', height: '100%', transformOrigin: '50% 88%', pointerEvents: 'none' }}
+        style={{ position: 'relative', width: '100%', height: '100%', transformOrigin: FEET_ORIGIN, pointerEvents: 'none' }}
       >
         {/* mirrored on a plain wrapper: Motion owns the transform above */}
         <div style={{ width: '100%', height: '100%', transform: place.facing === 'left' ? 'scaleX(-1)' : undefined }}>
           <HedgehogDrawing progress={shown} />
         </div>
+        {/* on the back, inside the bounce, so it rides along */}
+        {outro && (
+          <motion.div
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            transition={{ delay: TRUNDLE_MS / 1000, duration: 0.3, type: 'spring' }}
+            style={{
+              position: 'absolute',
+              left: `${(APPLE_AT.x - APPLE_SIZE / 2) * 100}%`,
+              top: `${(APPLE_AT.y - APPLE_SIZE / 2) * 100}%`,
+              width: `${APPLE_SIZE * 100}%`,
+              height: `${APPLE_SIZE * 100}%`,
+              pointerEvents: 'none',
+            }}
+          >
+            <Apple />
+          </motion.div>
+        )}
       </motion.div>
       {demo && <GhostSpreadFingers width={boxWidth} />}
-      {outro && (
-        <motion.div
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-          transition={{ delay: TRUNDLE_MS / 1000, duration: 0.3, type: 'spring' }}
-          style={{ position: 'absolute', left: '30%', top: '38%', width: '24%', height: '24%', pointerEvents: 'none' }}
-        >
-          <Apple />
-        </motion.div>
-      )}
     </div>
   );
 }
