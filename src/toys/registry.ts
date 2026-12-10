@@ -28,6 +28,9 @@ import { Preview as SealTracePreview } from './seal-trace/Preview';
 import { PondLeap, OUTRO_MS as POND_OUTRO_MS } from './pond-leap/PondLeap';
 import { palette as pondPalette } from './pond-leap/palette';
 import { Preview as PondLeapPreview } from './pond-leap/Preview';
+import { HedgehogSpread, OUTRO_MS as HEDGEHOG_OUTRO_MS } from './hedgehog-spread/HedgehogSpread';
+import { palette as hedgehogPalette } from './hedgehog-spread/palette';
+import { Preview as HedgehogSpreadPreview } from './hedgehog-spread/Preview';
 
 /**
  * The registered Toys. Adding a Toy is adding an entry here — the Shell renders
@@ -181,5 +184,19 @@ export const registry: ToyEntry[] = [
     // Hold the Completion until the seal has done its flip on the floe —
     // `onComplete` fires when the last swim ends, at the START of the Outro.
     winDelayMs: SEAL_OUTRO_MS,
+  },
+  // Hedgehog Spread — the Spread (issue 92), a Draft Toy: it has a Card only in
+  // a Preview Deployment until the ticket that ships it removes `draft`. Its
+  // tint is the leaf-litter ground its scene sits on, like every other Toy's.
+  {
+    id: 'hedgehog-spread',
+    title: 'Hedgehog Spread',
+    component: HedgehogSpread,
+    tint: hedgehogPalette.ground,
+    preview: HedgehogSpreadPreview,
+    // Hold the Completion until the hedgehogs have trundled into their line —
+    // `onComplete` fires when the last one opens, at the START of the Outro.
+    winDelayMs: HEDGEHOG_OUTRO_MS,
+    draft: true,
   },
 ];

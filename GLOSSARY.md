@@ -44,7 +44,7 @@ A character in a Toy (fish, sheep, piglet, or a faced balloon, etc.) the child i
 animal or an anthropomorphised object — drawn from code
 SVG primitives — never an image. The interaction is interaction-agnostic: it may be a tap
 (Counting Sheep, Puffer Fish), a sustained **Wipe** (Muddy Puddle), a sustained **Hold**
-(Balloons), a **Drag** (Nestlings), a **Swipe** (Penguin Slide), a **Stir**, a **Pull**, a **Trace**, or some future gesture. Engaging the Critter is the core interaction; the
+(Balloons), a **Drag** (Nestlings), a **Swipe** (Penguin Slide), a **Stir**, a **Pull**, a **Trace**, a **Spread**, or some future gesture. Engaging the Critter is the core interaction; the
 specific gesture is per-Toy.
 
 **Wipe**:
@@ -130,6 +130,19 @@ unlimited, and the Critter waits to be traced again. A tap or a tiny Trace does 
 waits to be traced again. A new Trace is ignored while the Critter is still following the last
 one, and nothing gathered is ever undone. The seventh non-tap core interaction in the collection.
 _Avoid_: draw, scribble, path (as gesture names); reserve "swim" for what the seal does in
+response, not the gesture.
+
+**Spread**:
+The core gesture of the Hedgehog Spread Toy: two fingers pressed on a **Critter** and moved
+apart, which slowly uncurls it. It is the collection's first two-finger gesture. Progress is how
+far the two fingers have grown apart, in widths of the Critter, and it only ever goes up: moving
+the fingers together, lifting them or losing a pointer keeps every bit of uncurling already
+done. Any pair of fingers counts, in any direction, and a third finger is ignored. There is a
+one-finger fallback: one finger held on the Critter uncurls it about 2.5 times slower, so a child
+who uses one finger still gets there. Distinct from a **Pull** (one finger, released from
+tension) and a **Hold** (stationary and one finger, filling by duration). The eighth non-tap
+core interaction in the collection.
+_Avoid_: pinch, zoom, stretch (as gesture names); reserve "uncurl" for what the Critter does in
 response, not the gesture.
 
 **Outro**:
