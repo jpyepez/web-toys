@@ -1,16 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { motion } from 'motion/react';
 import type { ToyProps } from '../../shell/registry';
 import type { Sound } from '../../shell/sound';
 import type { Haptics } from '../../shell/haptics';
 import { Backdrop } from './Backdrop';
+import { GhostSpreadFingers } from './GhostSpreadFingers';
 import { Apple, HedgehogDrawing } from './HedgehogDrawing';
+import { DEMO_DURATION_MS, DEMO_SPREAD_MS, DEMO_SPREADS, IDLE_DEMO_DELAY_MS, PEEK_FROM, PEEK_PROGRESS, PEEK_TO } from './demo';
+import { drawLayout, HEDGEHOGS, placeHedgehogs, type Facing, type StageSize } from './layout';
 import { palette } from './palette';
 import { snuffle } from './sounds';
 import { hold, initial, move, press, release, stageOf, type SpreadState } from './spread';
 
-/** The Goal: uncurl this many hedgehogs. */
-export const GOAL = 4;
+/** The Goal: uncurl every hedgehog. */
+export const GOAL = HEDGEHOGS;
 /**
  * Time from the last hedgehog opening to the line being formed: the Shell's
  * `winDelayMs` for this Toy, so the Completion arrives once the hedgehogs have
@@ -24,37 +27,83 @@ const FALLBACK_WIDTH_PX = 120;
 const TRUNDLE_MS = 1400;
 
 type Phase = 'playing' | 'outro';
-
-/** Where each hedgehog lies curled: a left (%) and a bottom (a fraction of the ground band). */
-const SPOTS = [
-  { left: 28, rise: 0.08 },
-  { left: 72, rise: 0.24 },
-  { left: 30, rise: 0.46 },
-  { left: 70, rise: 0.62 },
-] as const;
-/** Where they stand in the Outro: one line along the ground. */
-const lineSpot = (i: number) => ({ left: 17 + i * 20, rise: 0.2 });
+type Place = { x: number; feet: number; facing: Facing };
 
 export function HedgehogSpread({ onComplete, sound, haptics }: ToyProps) {
   const [phase, setPhase] = useState<Phase>('playing');
-  const opened = useRef(0);
+  const [opened, setOpened] = useState<readonly number[]>([]);
+  const openedRef = useRef<number[]>([]);
+  const stageRef = useRef<HTMLElement>(null);
+  const stage = useStageSize(stageRef);
+  // One play's random choices; a resize re-places the same hedgehogs.
+  const [draw] = useState(() => drawLayout());
+  const layout = placeHedgehogs(draw, stage);
 
-  const onOpen = () => {
-    opened.current += 1;
-    if (opened.current === GOAL) {
+  const onOpen = (i: number) => {
+    if (openedRef.current.includes(i)) return;
+    openedRef.current = [...openedRef.current, i];
+    setOpened(openedRef.current);
+    if (openedRef.current.length === GOAL) {
       setPhase('outro');
       onComplete();
     }
   };
 
+  // Idle ghost-finger demo: after a quiet spell with no finger down, two ghost
+  // fingertips show a Spread on a curled hedgehog, once per quiet spell.
+  const fingers = useRef(new Set<number>());
+  const [spell, setSpell] = useState(0);
+  const shownFor = useRef(-1);
+  const [demoActive, setDemoActive] = useState(false);
+  const [peek, setPeek] = useState(false);
+  useEffect(() => {
+    if (phase !== 'playing' || shownFor.current === spell) return;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    timers.push(
+      setTimeout(() => {
+        if (fingers.current.size > 0) return;
+        shownFor.current = spell;
+        setDemoActive(true);
+        for (let k = 0; k < DEMO_SPREADS; k++) {
+          timers.push(setTimeout(() => setPeek(true), (k + PEEK_FROM) * DEMO_SPREAD_MS));
+          timers.push(setTimeout(() => setPeek(false), (k + PEEK_TO) * DEMO_SPREAD_MS));
+        }
+        timers.push(setTimeout(() => setDemoActive(false), DEMO_DURATION_MS));
+      }, IDLE_DEMO_DELAY_MS),
+    );
+    return () => {
+      timers.forEach(clearTimeout);
+      setDemoActive(false);
+      setPeek(false);
+    };
+  }, [phase, spell]);
+  const fingerDown = (e: React.PointerEvent) => {
+    fingers.current.add(e.pointerId);
+    setSpell((n) => n + 1);
+  };
+  const fingerUp = (e: React.PointerEvent) => {
+    if (!fingers.current.delete(e.pointerId)) return;
+    setSpell((n) => n + 1);
+  };
+  const demoTarget = demoActive ? Array.from({ length: GOAL }, (_, i) => i).find((i) => !opened.includes(i)) : undefined;
+
+  const outro = phase === 'outro';
+  const place = (i: number): Place =>
+    outro ? { x: (0.17 + i * 0.2) * stage.w, feet: layout.ground * 0.2, facing: 'right' } : layout.spots[i];
+
   return (
     <main
+      ref={stageRef}
       data-toy-state={phase}
       data-phase={phase}
+      data-demo-active={demoActive}
+      onPointerDownCapture={fingerDown}
+      onPointerUpCapture={fingerUp}
+      onPointerCancelCapture={fingerUp}
       style={
         {
-          '--hh-ground': '72dvh',
-          '--hh-w': 'clamp(110px, 34vw, 170px)',
+          '--hh-ground': `${layout.ground}px`,
+          '--hh-w': `${layout.width}px`,
           position: 'fixed',
           inset: 0,
           overflow: 'hidden',
@@ -65,23 +114,58 @@ export function HedgehogSpread({ onComplete, sound, haptics }: ToyProps) {
       }
     >
       <Backdrop />
-      {SPOTS.map((spot, i) => (
-        <Hedgehog key={i} index={i} spot={phase === 'outro' ? lineSpot(i) : spot} outro={phase === 'outro'} onOpen={onOpen} sound={sound} haptics={haptics} />
+      {Array.from({ length: GOAL }, (_, i) => (
+        <Hedgehog
+          key={i}
+          index={i}
+          place={place(i)}
+          width={layout.width}
+          outro={outro}
+          demo={demoTarget === i}
+          peek={demoTarget === i && peek}
+          onOpen={onOpen}
+          sound={sound}
+          haptics={haptics}
+        />
       ))}
     </main>
   );
 }
 
+/**
+ * The stage's size in px. Before layout (and in jsdom, which has none) it
+ * falls back to the viewport.
+ */
+function useStageSize(ref: RefObject<HTMLElement | null>): StageSize {
+  const fallback = () => ({ w: window.innerWidth, h: window.innerHeight });
+  const [size, setSize] = useState(fallback);
+  useLayoutEffect(() => {
+    const measure = () => {
+      const r = ref.current?.getBoundingClientRect();
+      setSize(r && r.width > 0 && r.height > 0 ? { w: r.width, h: r.height } : fallback());
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [ref]);
+  return size;
+}
+
 type HedgehogProps = {
   index: number;
-  spot: { left: number; rise: number };
+  place: Place;
+  width: number;
   outro: boolean;
-  onOpen: () => void;
+  /** The idle demo is showing on this hedgehog. */
+  demo: boolean;
+  /** The demo has it peek its nose out; real progress is untouched. */
+  peek: boolean;
+  onOpen: (index: number) => void;
   sound?: Sound;
   haptics?: Haptics;
 };
 
-function Hedgehog({ index, spot, outro, onOpen, sound, haptics }: HedgehogProps) {
+function Hedgehog({ index, place, width: boxWidth, outro, demo, peek, onOpen, sound, haptics }: HedgehogProps) {
   const [spread, setSpread] = useState<SpreadState>(initial);
   const current = useRef<SpreadState>(initial);
   const el = useRef<HTMLDivElement>(null);
@@ -98,7 +182,7 @@ function Hedgehog({ index, spot, outro, onOpen, sound, haptics }: HedgehogProps)
     if (now === 'nose' || now === 'feet') haptics?.tick();
     if (now === 'open') {
       snuffle.forEach((voice) => sound?.play(voice));
-      onOpen();
+      onOpen(index);
     }
   };
 
@@ -109,7 +193,6 @@ function Hedgehog({ index, spot, outro, onOpen, sound, haptics }: HedgehogProps)
     const id = setInterval(() => apply(hold(current.current, TICK_MS)), TICK_MS);
     return () => clearInterval(id);
     // `apply` reads only refs and stable props.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [holding]);
 
   const contact = (e: React.PointerEvent) => ({ id: e.pointerId, x: e.clientX, y: e.clientY });
@@ -130,6 +213,7 @@ function Hedgehog({ index, spot, outro, onOpen, sound, haptics }: HedgehogProps)
 
   const stage = stageOf(spread.progress);
   const open = stage === 'open';
+  const shown = peek ? Math.max(spread.progress, PEEK_PROGRESS) : spread.progress;
   return (
     <div
       ref={el}
@@ -137,6 +221,8 @@ function Hedgehog({ index, spot, outro, onOpen, sound, haptics }: HedgehogProps)
       data-hedgehog-stage={stage}
       data-progress={spread.progress.toFixed(3)}
       data-fingers={spread.pointers.length}
+      data-facing={place.facing}
+      data-demo-peek={peek || undefined}
       data-line-slot={outro ? index : undefined}
       onPointerDown={down}
       onPointerMove={moved}
@@ -145,8 +231,8 @@ function Hedgehog({ index, spot, outro, onOpen, sound, haptics }: HedgehogProps)
       onLostPointerCapture={lift}
       style={{
         position: 'absolute',
-        left: `${spot.left}%`,
-        bottom: `calc(var(--hh-ground) * ${spot.rise})`,
+        left: place.x,
+        bottom: place.feet,
         width: 'var(--hh-w)',
         aspectRatio: '1 / 1',
         marginLeft: 'calc(var(--hh-w) / -2)',
@@ -169,8 +255,12 @@ function Hedgehog({ index, spot, outro, onOpen, sound, haptics }: HedgehogProps)
         }
         style={{ width: '100%', height: '100%', transformOrigin: '50% 88%', pointerEvents: 'none' }}
       >
-        <HedgehogDrawing progress={spread.progress} />
+        {/* mirrored on a plain wrapper: Motion owns the transform above */}
+        <div style={{ width: '100%', height: '100%', transform: place.facing === 'left' ? 'scaleX(-1)' : undefined }}>
+          <HedgehogDrawing progress={shown} />
+        </div>
       </motion.div>
+      {demo && <GhostSpreadFingers width={boxWidth} />}
       {outro && (
         <motion.div
           initial={{ scale: 0 }}
