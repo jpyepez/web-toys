@@ -36,6 +36,7 @@ for (const { name, width, height } of widths) {
     expect(paths.length).toBeGreaterThan(0);
     expect(paths).toContain('/toy/pond-leap');
     expect(paths).toContain('/toy/seal-trace');
+    expect(paths).toContain('/toy/hedgehog-spread');
     expect(errors).toEqual([]);
   });
 
