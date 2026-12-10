@@ -153,7 +153,7 @@ describe('home launcher', () => {
 });
 
 describe('registered toys', () => {
-  it('registers Counting Sheep, Puffer Fish, Muddy Puddle, Up & Away, Tuck-In, Penguin Slide, Soup Pot, Pond Leap and Seal Trace as the nine launchable Cards', async () => {
+  it('registers Counting Sheep, Puffer Fish, Muddy Puddle, Up & Away, Tuck-In, Penguin Slide, Soup Pot, Pond Leap, Seal Trace and Hedgehog Spread as the ten launchable Cards', async () => {
     // Nestlings slice #08 (AC #1/#2): the registry now declares a fifth real Toy
     // — "Tuck-In" (slug `nestlings`) — so the Home reads as a small *collection*
     // of five Cards. This test supersedes the earlier "four launchable Cards"
@@ -177,7 +177,9 @@ describe('registered toys', () => {
     expect(screen.getByText('Pond Leap')).toBeInTheDocument();
     // Seal Trace (issue 80) is the ninth.
     expect(screen.getByText('Seal Trace')).toBeInTheDocument();
-    expect(screen.getAllByRole('link')).toHaveLength(9);
+    // Hedgehog Spread (issue 96) is the tenth.
+    expect(screen.getByText('Hedgehog Spread')).toBeInTheDocument();
+    expect(screen.getAllByRole('link')).toHaveLength(10);
 
     // The Counting Sheep Card backs its preview cover with the meadow's own sky,
     // sourced from the Toy-local palette (ADR-0004 — slice #04). It moved from
