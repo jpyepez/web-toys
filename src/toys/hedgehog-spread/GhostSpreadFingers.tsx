@@ -1,9 +1,10 @@
 import { motion } from 'motion/react';
 import { DEMO_SPREAD_MS, DEMO_SPREADS, DEMO_TIMES } from './demo';
 import { palette } from './palette';
+import { BALL_CENTRE } from './anchors';
 
-/** The ghost presses here, as a share of the hedgehog's box: the middle of the curled ball, which sits low on the feet line. */
-const AT = { left: '50%', top: '72%' };
+/** The ghost presses on the middle of the curled ball. */
+const AT = { left: `${BALL_CENTRE.x * 100}%`, top: `${BALL_CENTRE.y * 100}%` };
 /** The fingertips start this share of the hedgehog's width either side of its middle, and spread to `TO`. */
 const FROM = 0.1;
 const TO = 0.42;

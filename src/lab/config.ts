@@ -29,6 +29,8 @@ import { type PondConfig } from '../toys/pond-leap/pond-scene';
 import { POND } from '../toys/pond-leap/pond-config';
 import { type SeaConfig } from '../toys/seal-trace/sea-scene';
 import { SEA } from '../toys/seal-trace/sea-config';
+import { type WoodsConfig } from '../toys/hedgehog-spread/woods-scene';
+import { WOODS } from '../toys/hedgehog-spread/woods-config';
 
 export type LineMode = 'contour' | 'none';
 
@@ -57,7 +59,8 @@ export type BackgroundMode =
   | 'floe'
   | 'kitchen'
   | 'pond'
-  | 'sea';
+  | 'sea'
+  | 'woods';
 
 /**
  * THE FORK. A dark ground and a dark-ink cast cannot both work — the ink stops
@@ -253,6 +256,11 @@ export type Config = {
      * the pond: the Seal Trace palette is already derived and asserted.
      */
     sea: SeaConfig;
+    /**
+     * The woods — see `toys/hedgehog-spread/woods-scene.ts`. Colourless for the same
+     * reason as the sea: the Hedgehog Spread palette is already derived and asserted.
+     */
+    woods: WoodsConfig;
     reef: ReefConfig;
     /**
      * The barnyard — see `toys/muddy-puddle/barnyard.ts`. Colourless for the
@@ -405,6 +413,7 @@ export const DEFAULT_CONFIG: Config = {
     kitchenView: { progress: 0.8 },
     pond: POND,
     sea: SEA,
+    woods: WOODS,
     barnyard: BARNYARD,
     sky: SKY,
     foliage: { hue: 152, chroma: 0.06, depthDc: 0.028, depthDl: 0.035 },
