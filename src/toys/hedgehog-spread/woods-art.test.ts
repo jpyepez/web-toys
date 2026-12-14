@@ -98,7 +98,7 @@ describe('Hedgehog Spread: woods line weights in rendered pixels', () => {
       const hwPx = hedgehogWidth({ w, h });
       const hedgehog = (houseLine.contour * hwPx) / 100;
       const scenery = (sceneryContour((hwPx / w) * 100) * w) / 100;
-      expect(lineViolations(hedgehog, { scenery }, SCENERY_CONTOUR_RATIO + 1e-9), name).toEqual([]);
+      expect(lineViolations(hedgehog, { scenery }, SCENERY_CONTOUR_RATIO), name).toEqual([]);
     }
   });
 });
