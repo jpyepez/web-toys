@@ -83,7 +83,7 @@ describe('Seal Trace — line weights in rendered pixels', () => {
     for (const w of [320, 360, 390, 430, 540, 820, 1280, 1440]) {
       const seal = (houseLine.contour * sealPx(stageWidth(w))) / 100;
       const ice = (sceneryContour((sealPx(stageWidth(w)) / w) * 100) * w) / 100;
-      expect(lineViolations(seal, { ice }, SCENERY_CONTOUR_RATIO + 1e-9), `width ${w}`).toEqual([]);
+      expect(lineViolations(seal, { ice }, SCENERY_CONTOUR_RATIO), `width ${w}`).toEqual([]);
     }
   });
 });

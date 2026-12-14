@@ -73,7 +73,7 @@ describe('Pond Leap — line weights in rendered pixels', () => {
       const frog = (houseLine.contour * frogPx(w)) / 100;
       const pad = (PAD_CONTOUR * padPx(w)) / 100;
       const bank = (sceneryContour((frogPx(w) / w) * 100) * w) / 100;
-      expect(lineViolations(frog, { pad, bank }, SCENERY_CONTOUR_RATIO + 1e-9), `width ${w}`).toEqual([]);
+      expect(lineViolations(frog, { pad, bank }, SCENERY_CONTOUR_RATIO), `width ${w}`).toEqual([]);
     }
   });
 
