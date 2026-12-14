@@ -208,7 +208,7 @@ export function SealTrace({ onComplete, sound, haptics }: ToyProps) {
         if (finishing && !completed.current) {
           completed.current = true;
           setPhase('outro');
-          sound?.celebrate();
+          // The flip's own arpeggio; the fanfare is the Shell's, at Completion.
           flipArpeggio.forEach((v) => sound?.play(v));
           onComplete();
         }
