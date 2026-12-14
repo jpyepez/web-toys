@@ -15,7 +15,7 @@
     "lint:oracles": "eslint --no-inline-config src"
   },
   "dependencies": {
-    "@tanstack/react-router": "^1.170.46",
+    "@tanstack/react-router": "^1.171.0",
     "motion": "^14.14.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
