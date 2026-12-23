@@ -119,14 +119,14 @@ type Props = {
   windDeg?: number;
   /** Winding progress, 0 to 1: the cheeks puff out as it goes up. */
   progress?: number;
-  /** The key and spring turn with a slow ease (the spin-down in the Outro) rather than with the fingers. */
-  easeTurn?: boolean;
+  /** How the key and spring ease to `windDeg`, as a CSS duration and easing. Left out, they are under the fingers and follow at once. */
+  turnEase?: string;
 };
 
-const turn = (deg: number, at: { x: number; y: number }, ease: boolean): React.CSSProperties => ({
+const turn = (deg: number, at: { x: number; y: number }, ease?: string): React.CSSProperties => ({
   transform: `rotate(${deg}deg)`,
   transformOrigin: `${at.x}px ${at.y}px`,
-  transition: ease ? 'transform 1400ms cubic-bezier(0.2, 0.7, 0.3, 1)' : undefined,
+  transition: ease && `transform ${ease}`,
 });
 
 /** The parts that never change while winding: everything under the key but the cheek. */
@@ -158,7 +158,7 @@ const Tin = memo(function Tin({ clip }: { clip: string }) {
 });
 
 /** The mouse as a group of shapes, so the Card and the lab can place it in their own frames. */
-export function MouseFigure({ windDeg = 0, progress = 0, easeTurn = false }: Props) {
+export function MouseFigure({ windDeg = 0, progress = 0, turnEase }: Props) {
   const clip = useId().replace(/:/g, '');
   const p = Math.min(1, Math.max(0, progress));
   const { tin, contour, key, cheek, eye, eyeShine, paper, ear, woodShade } = palette;
@@ -173,7 +173,7 @@ export function MouseFigure({ windDeg = 0, progress = 0, easeTurn = false }: Pro
       <path data-part="shadow" d={drawn.shadow} fill={woodShade} />
       <path d={drawn.tailInk} fill={contour} />
       <path d={drawn.tail} fill={tin} />
-      <g data-part="spring" style={turn(windDeg, SPRING_AT, easeTurn)}>
+      <g data-part="spring" style={turn(windDeg, SPRING_AT, turnEase)}>
         <path d={drawn.spiralInk} fill={contour} />
         <path d={drawn.spiral} fill={ear} />
       </g>
@@ -195,7 +195,7 @@ export function MouseFigure({ windDeg = 0, progress = 0, easeTurn = false }: Pro
       <circle cx={164.8} cy={77.8} r={1.8} fill={eyeShine} />
 
       {/* the key, in front of everything */}
-      <g data-part="key" style={turn(windDeg, KEY_AT, easeTurn)}>
+      <g data-part="key" style={turn(windDeg, KEY_AT, turnEase)}>
         {drawn.lobes.map((l, i) => (
           <path key={i} d={l.ink} fill={contour} fillRule="evenodd" />
         ))}

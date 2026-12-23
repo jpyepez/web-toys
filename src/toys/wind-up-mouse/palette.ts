@@ -2,10 +2,10 @@
  * The Wind-up Mouse palette: this Toy's own nursery-shelf colours, owned locally
  * per ADR-0004. Authored in OKLCH, never `hsl()`.
  *
- *  - CORRIDOR: the wall with its light and paper print, the wood and the cloth on
- *    it: everything the mouse is seen against as it scampers. One light band, told
+ *  - CORRIDOR: the wall with its light and paper print, the curtain, the wood and
+ *    the cloth on it: everything the mouse is seen against as it scampers. One light band, told
  *    apart by hue and chroma.
- *  - OBJECT: the curtain, the bunting, and the mouse's contact shadow. Held to the INK.
+ *  - OBJECT: the bunting, the curtain's tie, and the mouse's contact shadow. Held to the INK.
  *  - CAST: the grey-blue tin and the red key, at the house cast lightness. The key
  *    sits on a pale painted saddle, so it is the strongest contrast in the picture
  *    at every angle it turns through.
@@ -20,10 +20,11 @@ const wallPrintBase: Oklch = { l: 0.855, c: 0.055, h: 60 };
 const woodBase: Oklch = { l: 0.835, c: 0.075, h: 62 };
 const woodGrainBase: Oklch = { l: 0.8, c: 0.08, h: 56 };
 const clothBase: Oklch = { l: 0.88, c: 0.045, h: 15 };
+/** Corridor, not object: on a phone the mouse runs right across the curtain. */
+const curtainBase: Oklch = { l: 0.85, c: 0.06, h: 165 };
+const curtainShadeBase: Oklch = { l: 0.8, c: 0.065, h: 180 };
 
 const woodShadeBase: Oklch = { l: 0.72, c: 0.075, h: 50 };
-const curtainBase: Oklch = { l: 0.77, c: 0.06, h: 165 };
-const curtainShadeBase = shade(curtainBase, { dl: shading.occlusionDl * 0.6, hueRotate: shading.occlusionHueRotate, dc: 0 });
 const ropeBase: Oklch = { l: 0.66, c: 0.06, h: 60 };
 const flagRoseBase: Oklch = { l: 0.76, c: 0.09, h: 15 };
 const flagGoldBase: Oklch = { l: 0.82, c: 0.095, h: 85 };
@@ -44,9 +45,9 @@ export const source = {
   paper: housePaper,
   ink: houseInk,
   /** Every region the mouse is seen against. These must clear the CAST. */
-  corridor: [wallBase, wallLightBase, wallPrintBase, woodBase, woodGrainBase, clothBase] as const,
+  corridor: [wallBase, wallLightBase, wallPrintBase, woodBase, woodGrainBase, clothBase, curtainBase, curtainShadeBase] as const,
   /** Every object. These must clear the INK. */
-  objects: [woodShadeBase, curtainBase, curtainShadeBase, ropeBase, flagRoseBase, flagGoldBase, flagGreenBase] as const,
+  objects: [woodShadeBase, ropeBase, flagRoseBase, flagGoldBase, flagGreenBase] as const,
   tinBase,
   keyBase,
   saddleBase,

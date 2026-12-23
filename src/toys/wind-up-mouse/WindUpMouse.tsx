@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { motion } from 'motion/react';
 import type { ToyProps } from '../../shell/registry';
-import { FEET_SHARE, FEET_Y, KEY_AT, KEY_HIT, KEY_LOBE_OFFSET, MOUSE_BOX, mouseWidth } from './anchors';
+import { FEET_SHARE, FEET_Y, KEY_AT, KEY_HIT, KEY_LOBE_OFFSET, KEY_REST_DEG, MOUSE_BOX, mouseWidth } from './anchors';
 import { Backdrop } from './Backdrop';
-import { DEMO_DURATION_MS, DEMO_TWISTS, DEMO_TWIST_MS, DEMO_TIMES, DEMO_TURN_DEG, IDLE_DEMO_DELAY_MS } from './demo';
+import { DEMO_DURATION_MS, DEMO_RETURN_EASE, DEMO_TURN_EASE, DEMO_TWISTS, DEMO_TWIST_MS, DEMO_TIMES, DEMO_TURN_DEG, IDLE_DEMO_DELAY_MS } from './demo';
 import { GhostTwistFingers } from './GhostTwistFingers';
 import { MouseDrawing } from './MouseDrawing';
 import { palette } from './palette';
@@ -20,6 +20,9 @@ export const OUTRO_MS = 2600;
 const FALLBACK_CENTRE: Point = { x: 150, y: 300 };
 /** The most the mouse shivers (px) when fully wound. */
 const SHIVER_PX = 3;
+
+/** The key's spin-down while the mouse scampers. */
+const SPIN_DOWN_EASE = '1400ms cubic-bezier(0.2, 0.7, 0.3, 1)';
 
 type Phase = 'playing' | 'outro';
 
@@ -115,6 +118,7 @@ export function WindUpMouse({ onComplete, sound, haptics }: ToyProps) {
   const progress = progressOf(twist);
   const wound = outro ? 'wound' : twist.turns > 0 ? 'winding' : 'idle';
   const keyDeg = twist.turns * 360 + (outro ? 540 : 0) + (demoActive && demoTurned ? DEMO_TURN_DEG : 0);
+  const turnEase = outro ? SPIN_DOWN_EASE : demoActive ? (demoTurned ? DEMO_TURN_EASE : DEMO_RETURN_EASE) : undefined;
   const shiver = outro ? 0 : progress * SHIVER_PX;
 
   return (
@@ -173,7 +177,7 @@ export function WindUpMouse({ onComplete, sound, haptics }: ToyProps) {
           transition={outro ? { duration: OUTRO_MS / 1000, ease: 'linear', times: [...FACING_TIMES] } : { duration: 0 }}
           style={{ width: '100%', height: '100%' }}
         >
-          <MouseDrawing windDeg={keyDeg} progress={progress} easeTurn={outro || demoActive} />
+          <MouseDrawing windDeg={keyDeg} progress={progress} turnEase={turnEase} />
         </motion.div>
         <div
           ref={keyEl}
@@ -196,7 +200,7 @@ export function WindUpMouse({ onComplete, sound, haptics }: ToyProps) {
             pointerEvents: outro ? 'none' : 'auto',
           }}
         >
-          {demoActive && <GhostTwistFingers reach={(KEY_LOBE_OFFSET / MOUSE_BOX.w) * width} />}
+          {demoActive && <GhostTwistFingers reach={(KEY_LOBE_OFFSET / MOUSE_BOX.w) * width} from={KEY_REST_DEG + twist.turns * 360} />}
         </div>
       </motion.div>
     </main>
