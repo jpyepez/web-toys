@@ -9,24 +9,25 @@ import { palette } from './palette';
 import { OUTRO_MS } from './WindUpMouse';
 
 describe('Wind-up Mouse: registration', () => {
-  it('is registered as a Draft Toy with a tint, a preview and a winDelayMs', () => {
+  it('is registered as a live Toy with a tint, a preview and a winDelayMs', () => {
     const entry = registry.find((t) => t.id === 'wind-up-mouse');
     expect(entry?.title).toBe('Wind-up Mouse');
-    expect(entry?.draft).toBe(true);
+    expect(entry?.draft).toBeUndefined();
     expect(entry?.tint).toBe(palette.wall);
     expect(entry?.preview).toBeDefined();
     expect(entry?.winDelayMs).toBe(OUTRO_MS);
   });
 
-  it('has a Card in a Preview Deployment, marked draft', async () => {
+  it('has a Card in a Preview Deployment, with no draft mark', async () => {
     renderApp('/', { toys: visibleToys(registry, 'preview') });
-    expect(await screen.findByRole('link', { name: /Wind-up Mouse/ })).toHaveTextContent(/draft/i);
+    const card = await screen.findByRole('link', { name: /Wind-up Mouse/ });
+    expect(card).not.toHaveTextContent(/draft/i);
   });
 
-  it('has no Card in production', async () => {
+  it('has a Card in production', async () => {
     renderApp('/', { toys: visibleToys(registry, 'production') });
-    await screen.findByRole('heading', { level: 1 });
-    expect(screen.queryByRole('link', { name: /Wind-up Mouse/ })).toBeNull();
+    const card = await screen.findByRole('link', { name: /Wind-up Mouse/ });
+    expect(card).toHaveAttribute('href', '/toy/wind-up-mouse');
   });
 });
 
