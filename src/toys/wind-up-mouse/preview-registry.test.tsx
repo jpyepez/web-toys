@@ -43,7 +43,7 @@ describe('Wind-up Mouse: art', () => {
   });
 
   it('the shelf is drawn from the palette, with no stroke, and ignores touches', () => {
-    const { container } = render(<Backdrop />);
+    const { container } = render(<Backdrop w={390} h={844} />);
     for (const f of fills(container)) expect(values).toContain(f);
     expect(container.querySelectorAll('[stroke], [stroke-width]')).toHaveLength(0);
   });

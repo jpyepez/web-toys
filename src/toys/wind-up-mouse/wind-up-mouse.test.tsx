@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { OUTRO_MS, WindUpMouse } from './WindUpMouse';
-import { DEMO_DURATION_MS, IDLE_DEMO_DELAY_MS } from './demo';
+import { KEY_REST_DEG } from './anchors';
+import { DEMO_DURATION_MS, DEMO_TIMES, DEMO_TWIST_MS, IDLE_DEMO_DELAY_MS } from './demo';
 import { ONE_FINGER_SLOWDOWN } from './twist';
 import type { Sound } from '../../shell/sound';
 import type { Haptics } from '../../shell/haptics';
@@ -220,6 +221,28 @@ describe('WindUpMouse: idle ghost-finger demo', () => {
     advance(IDLE_DEMO_DELAY_MS * 4);
     expect(ghost()).toBeNull();
     expect(turns(container)).toBe(0);
+  });
+
+  it('puts its fingertips on the key’s loops wherever the last Twist left the key', () => {
+    const { container } = render(<WindUpMouse onComplete={vi.fn()} />);
+    const el = key(container);
+    fingers(el);
+    turnBy(el, 75);
+    fireEvent.pointerUp(el, { pointerId: 1 });
+    fireEvent.pointerUp(el, { pointerId: 2 });
+    advance(IDLE_DEMO_DELAY_MS + 50);
+    const angle = Number(/rotate\((-?[\d.]+)deg\)/.exec(document.querySelector<HTMLElement>('[data-ghost-twist-fingers]')!.style.transform)![1]);
+    // the two loops are half a turn apart, so either one will do
+    const off = (((angle - (KEY_REST_DEG + turns(container) * 360)) % 180) + 180) % 180;
+    expect(Math.min(off, 180 - off)).toBeLessThan(2);
+  });
+
+  it('turns the key at the ghost’s own pace, so the fingertips stay on its loops', () => {
+    const { container } = render(<WindUpMouse onComplete={vi.fn()} />);
+    advance(IDLE_DEMO_DELAY_MS + DEMO_TIMES[1] * DEMO_TWIST_MS + 50);
+    const style = container.querySelector<HTMLElement>('[data-part="key"]')!.style;
+    expect(style.transform).toBe('rotate(90deg)');
+    expect(style.transition).toBe(`transform ${Math.round((DEMO_TIMES[2] - DEMO_TIMES[1]) * DEMO_TWIST_MS)}ms ease-in-out`);
   });
 
   it('a press cancels it', () => {

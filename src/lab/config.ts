@@ -31,6 +31,8 @@ import { type SeaConfig } from '../toys/seal-trace/sea-scene';
 import { SEA } from '../toys/seal-trace/sea-config';
 import { type WoodsConfig } from '../toys/hedgehog-spread/woods-scene';
 import { WOODS } from '../toys/hedgehog-spread/woods-config';
+import { type ShelfConfig } from '../toys/wind-up-mouse/shelf-scene';
+import { SHELF } from '../toys/wind-up-mouse/shelf-config';
 
 export type LineMode = 'contour' | 'none';
 
@@ -60,7 +62,8 @@ export type BackgroundMode =
   | 'kitchen'
   | 'pond'
   | 'sea'
-  | 'woods';
+  | 'woods'
+  | 'shelf';
 
 /**
  * THE FORK. A dark ground and a dark-ink cast cannot both work — the ink stops
@@ -261,6 +264,13 @@ export type Config = {
      * reason as the sea: the Hedgehog Spread palette is already derived and asserted.
      */
     woods: WoodsConfig;
+    /**
+     * The nursery shelf — see `toys/wind-up-mouse/shelf-scene.ts`. Colourless for the
+     * same reason as the woods: the Wind-up Mouse palette is already derived and asserted.
+     */
+    shelf: ShelfConfig;
+    /** Not part of the shelf: how the lab's frame view poses the mouse on it. */
+    shelfView: { turns: number };
     reef: ReefConfig;
     /**
      * The barnyard — see `toys/muddy-puddle/barnyard.ts`. Colourless for the
@@ -414,6 +424,8 @@ export const DEFAULT_CONFIG: Config = {
     pond: POND,
     sea: SEA,
     woods: WOODS,
+    shelf: SHELF,
+    shelfView: { turns: 0 },
     barnyard: BARNYARD,
     sky: SKY,
     foliage: { hue: 152, chroma: 0.06, depthDc: 0.028, depthDl: 0.035 },

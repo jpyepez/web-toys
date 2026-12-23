@@ -1,65 +1,84 @@
 /**
- * The Wind-up Mouse palette: this Toy's own shelf colours, owned locally per
- * ADR-0004. Authored in OKLCH, never `hsl()`.
+ * The Wind-up Mouse palette: this Toy's own nursery-shelf colours, owned locally
+ * per ADR-0004. Authored in OKLCH, never `hsl()`.
  *
- *  - CORRIDOR: the warm wall and the wood shelf board the mouse sits and
- *    scampers across. One light band, told apart by hue and chroma.
- *  - OBJECT: the shelf's front edge and bracket, and the key's shaft. Held to
- *    the INK.
- *  - CAST: the grey-blue tin mouse and its red key, at the house cast
- *    lightness and chroma.
+ *  - CORRIDOR: the wall with its light and paper print, the curtain, the wood and
+ *    the cloth on it: everything the mouse is seen against as it scampers. One light band, told
+ *    apart by hue and chroma.
+ *  - OBJECT: the bunting, the curtain's tie, and the mouse's contact shadow. Held to the INK.
+ *  - CAST: the grey-blue tin and the red key, at the house cast lightness. The key
+ *    sits on a pale painted saddle, so it is the strongest contrast in the picture
+ *    at every angle it turns through.
  */
 
 import { hex, shade, type Oklch } from '../../shell/art/oklch';
 import { cast, ink as houseInk, paper as housePaper, shading } from '../../shell/art/house';
 
-const wallBase: Oklch = { l: 0.91, c: 0.04, h: 70 };
-const wallStripeBase: Oklch = { l: 0.89, c: 0.05, h: 60 };
-const shelfBase: Oklch = { l: 0.84, c: 0.06, h: 65 };
-const shelfGrainBase: Oklch = { l: 0.81, c: 0.07, h: 58 };
+const wallBase: Oklch = { l: 0.89, c: 0.045, h: 75 };
+const wallLightBase: Oklch = { l: 0.925, c: 0.05, h: 90 };
+const wallPrintBase: Oklch = { l: 0.855, c: 0.055, h: 60 };
+const woodBase: Oklch = { l: 0.835, c: 0.075, h: 62 };
+const woodGrainBase: Oklch = { l: 0.8, c: 0.08, h: 56 };
+const clothBase: Oklch = { l: 0.88, c: 0.045, h: 15 };
+/** Corridor, not object: on a phone the mouse runs right across the curtain. */
+const curtainBase: Oklch = { l: 0.85, c: 0.06, h: 165 };
+const curtainShadeBase: Oklch = { l: 0.8, c: 0.065, h: 180 };
 
-const shelfEdgeBase: Oklch = { l: 0.68, c: 0.07, h: 55 };
-const shelfEdgeShadeBase = shade(shelfEdgeBase, { dl: shading.occlusionDl * 0.5, hueRotate: shading.occlusionHueRotate, dc: 0 });
-const bracketBase: Oklch = { l: 0.62, c: 0.05, h: 60 };
-const keyShaftBase: Oklch = { l: 0.7, c: 0.06, h: 60 };
+const woodShadeBase: Oklch = { l: 0.72, c: 0.075, h: 50 };
+const ropeBase: Oklch = { l: 0.66, c: 0.06, h: 60 };
+const flagRoseBase: Oklch = { l: 0.76, c: 0.09, h: 15 };
+const flagGoldBase: Oklch = { l: 0.82, c: 0.095, h: 85 };
+const flagGreenBase: Oklch = { l: 0.76, c: 0.075, h: 165 };
 
 /** The tin: a grey-blue at the house cast lightness and chroma. */
 const TIN_HUE = 260;
 const tinBase: Oklch = { l: cast.lightness, c: cast.chroma, h: TIN_HUE };
-const tinShadeBase = shade(tinBase, { dl: shading.occlusionDl, hueRotate: shading.occlusionHueRotate, dc: shading.occlusionDc });
-/** The key: red, at the cast's lightness and chroma, so it is the brightest thing to grab. */
-const keyBase: Oklch = { l: cast.lightness, c: cast.chroma * 0.95, h: 27 };
-const earBase: Oklch = { l: 0.74, c: 0.07, h: 20 };
-const cheekBase: Oklch = { l: 0.72, c: 0.08, h: 25 };
+/** Its shade turns only a little: the house's full rotation takes this blue to purple. */
+const tinShadeBase = shade(tinBase, { dl: shading.occlusionDl * 0.75, hueRotate: 4, dc: 0 });
+/** The key: red at the cast's lightness, with more chroma than the tin, so it is the thing to grab. */
+const keyBase: Oklch = { l: cast.lightness, c: 0.18, h: 27 };
+const saddleBase: Oklch = { l: 0.9, c: 0.05, h: 88 };
+const earBase: Oklch = { l: 0.76, c: 0.08, h: 15 };
+const cheekBase: Oklch = { l: 0.7, c: 0.11, h: 18 };
 
 export const source = {
   paper: housePaper,
   ink: houseInk,
   /** Every region the mouse is seen against. These must clear the CAST. */
-  corridor: [wallBase, wallStripeBase, shelfBase, shelfGrainBase] as const,
+  corridor: [wallBase, wallLightBase, wallPrintBase, woodBase, woodGrainBase, clothBase, curtainBase, curtainShadeBase] as const,
   /** Every object. These must clear the INK. */
-  objects: [shelfEdgeBase, shelfEdgeShadeBase, bracketBase, keyShaftBase] as const,
+  objects: [woodShadeBase, ropeBase, flagRoseBase, flagGoldBase, flagGreenBase] as const,
   tinBase,
   keyBase,
+  saddleBase,
   cast,
 } as const;
 
-export const palette = {
+/** Every token the scene paints with, for the test that none escapes the colour rules. */
+export const scenePalette = {
   wall: hex(wallBase),
-  wallStripe: hex(wallStripeBase),
-  shelf: hex(shelfBase),
-  shelfGrain: hex(shelfGrainBase),
+  wallLight: hex(wallLightBase),
+  wallPrint: hex(wallPrintBase),
+  wood: hex(woodBase),
+  woodGrain: hex(woodGrainBase),
+  cloth: hex(clothBase),
+  woodShade: hex(woodShadeBase),
+  curtain: hex(curtainBase),
+  curtainShade: hex(curtainShadeBase),
+  rope: hex(ropeBase),
+  flagRose: hex(flagRoseBase),
+  flagGold: hex(flagGoldBase),
+  flagGreen: hex(flagGreenBase),
+} as const;
 
-  shelfEdge: hex(shelfEdgeBase),
-  shelfEdgeShade: hex(shelfEdgeShadeBase),
-  bracket: hex(bracketBase),
-  keyShaft: hex(keyShaftBase),
-
+export const palette = {
+  ...scenePalette,
   paper: hex(housePaper),
   contour: hex(houseInk),
 
   tin: hex(tinBase),
   tinShade: hex(tinShadeBase),
+  saddle: hex(saddleBase),
   key: hex(keyBase),
   ear: hex(earBase),
   cheek: hex(cheekBase),
