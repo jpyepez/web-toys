@@ -44,7 +44,7 @@ A character in a Toy (fish, sheep, piglet, or a faced balloon, etc.) the child i
 animal or an anthropomorphised object — drawn from code
 SVG primitives — never an image. The interaction is interaction-agnostic: it may be a tap
 (Counting Sheep, Puffer Fish), a sustained **Wipe** (Muddy Puddle), a sustained **Hold**
-(Balloons), a **Drag** (Nestlings), a **Swipe** (Penguin Slide), a **Stir**, a **Pull**, a **Trace**, a **Spread**, or some future gesture. Engaging the Critter is the core interaction; the
+(Balloons), a **Drag** (Nestlings), a **Swipe** (Penguin Slide), a **Stir**, a **Pull**, a **Trace**, a **Spread**, a **Twist**, or some future gesture. Engaging the Critter is the core interaction; the
 specific gesture is per-Toy.
 
 **Wipe**:
@@ -144,6 +144,19 @@ tension) and a **Hold** (stationary and one finger, filling by duration). The ei
 core interaction in the collection.
 _Avoid_: pinch, zoom, stretch (as gesture names); reserve "uncurl" for what the Critter does in
 response, not the gesture.
+
+**Twist**:
+The core gesture of the Wind-up Mouse Toy: two fingers pressed on the key on a **Critter**'s back
+and turned around each other, like turning a key or a jar lid, which winds it up. Progress is
+how far the line between the two fingers has turned, in full turns, and it only ever goes up.
+Distinct from a **Spread** (how far apart the fingers are doesn't matter, only their angle) and
+from a **Stir** (the fingers turn around each other on the key, not one finger circling a pot).
+It can't be done wrong: either direction counts, a wobbly or partial turn still counts, and
+turning back, lifting the fingers or losing a pointer keeps every bit of winding already done,
+so the key never unwinds. A third finger is ignored. There is a one-finger fallback: one finger
+held on the key and moved around it winds about 2.5 times slower, so a child who uses one
+finger still gets there. The ninth non-tap core interaction in the collection.
+_Avoid_: rotate, crank, wind (as a gesture name); reserve "turn" for the unit a Twist builds up.
 
 **Outro**:
 A Toy's choreographed end-beat after its Goal is met — the Toy keeps rendering its

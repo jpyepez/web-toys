@@ -31,6 +31,9 @@ import { Preview as PondLeapPreview } from './pond-leap/Preview';
 import { HedgehogSpread, OUTRO_MS as HEDGEHOG_OUTRO_MS } from './hedgehog-spread/HedgehogSpread';
 import { palette as hedgehogPalette } from './hedgehog-spread/palette';
 import { Preview as HedgehogSpreadPreview } from './hedgehog-spread/Preview';
+import { WindUpMouse, OUTRO_MS as MOUSE_OUTRO_MS } from './wind-up-mouse/WindUpMouse';
+import { palette as shelfPalette } from './wind-up-mouse/palette';
+import { Preview as WindUpMousePreview } from './wind-up-mouse/Preview';
 
 /**
  * The registered Toys. Adding a Toy is adding an entry here — the Shell renders
@@ -196,5 +199,19 @@ export const registry: ToyEntry[] = [
     // Hold the Completion until the hedgehogs have trundled into their line —
     // `onComplete` fires when the last one opens, at the START of the Outro.
     winDelayMs: HEDGEHOG_OUTRO_MS,
+  },
+  // Wind-up Mouse — the Twist (issue 108). A Draft Toy: a Card only in a
+  // Preview Deployment until its art is done. Its tint is the wall its scene
+  // sits against, like every other Toy's.
+  {
+    id: 'wind-up-mouse',
+    title: 'Wind-up Mouse',
+    component: WindUpMouse,
+    tint: shelfPalette.wall,
+    preview: WindUpMousePreview,
+    draft: true,
+    // Hold the Completion until the mouse has scampered back to the middle —
+    // `onComplete` fires at the Goal, at the START of the Outro.
+    winDelayMs: MOUSE_OUTRO_MS,
   },
 ];
