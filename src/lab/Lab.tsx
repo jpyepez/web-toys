@@ -22,6 +22,7 @@ import { KitchenFrameView } from './KitchenScene';
 import { PondFrameView } from './PondScene';
 import { SeaFrameView } from './SeaScene';
 import { WoodsFrameView } from './WoodsScene';
+import { ShelfFrameView } from './ShelfScene';
 import { check as checkCanopy } from '../toys/nestlings/canopy';
 import { ASPECTS, type AspectName } from './config';
 
@@ -500,6 +501,30 @@ const KNOB_GROUPS: Array<{ title: string; knobs: Knob[] }> = [
       { path: 'scenery.woods.leafKeep', label: 'leaves kept', min: 0, max: 1, step: 0.01, note: 'at the front; fewer further back' },
     ],
   },
+  {
+    /*
+     * The nursery shelf — Wind-up Mouse's scene. Visible in the frame view with the
+     * `shelf` background selected; the numbers harvest into
+     * `toys/wind-up-mouse/shelf-config.ts`. Every SIZE is a multiple of the MOUSE.
+     */
+    title: 'Shelf · Wind-up Mouse',
+    knobs: [
+      { path: 'scenery.shelfView.turns', label: 'key turned (view only)', min: 0, max: 3, step: 0.05, note: 'in turns; 3 is the Goal' },
+      { path: 'scenery.shelf.rimBack', label: 'far edge behind wheels', min: 0.05, max: 0.5, step: 0.01, note: 'in mice' },
+      { path: 'scenery.shelf.boardGap', label: 'board width', min: 0.3, max: 1.2, step: 0.02, note: 'in mice, at the front' },
+      { path: 'scenery.shelf.curtainTop', label: 'curtain, top', min: 0.2, max: 0.5, step: 0.01, note: 'in mice' },
+      { path: 'scenery.shelf.curtainTie', label: 'curtain, tied', min: 0.08, max: 0.4, step: 0.01, note: 'in mice' },
+      { path: 'scenery.shelf.curtainHem', label: 'curtain, hem', min: 0.1, max: 0.5, step: 0.01, note: 'in mice' },
+      { path: 'scenery.shelf.lightWidth', label: 'pane of light', min: 0.15, max: 0.8, step: 0.01, note: 'in mice' },
+      { path: 'scenery.shelf.printSize', label: 'wallpaper print', min: 0.03, max: 0.125, step: 0.005, note: 'in mice — capped at 1/8' },
+      { path: 'scenery.shelf.printGap', label: 'print spacing', min: 0.15, max: 0.6, step: 0.01, note: 'in mice' },
+      { path: 'scenery.shelf.swagSpan', label: 'bunting span', min: 0.8, max: 2, step: 0.05, note: 'in mice' },
+      { path: 'scenery.shelf.swagSag', label: 'bunting sag', min: 0.1, max: 0.7, step: 0.01, note: 'in mice' },
+      { path: 'scenery.shelf.flagSize', label: 'flag size', min: 0.05, max: 0.125, step: 0.005, note: 'in mice — capped at 1/8' },
+      { path: 'scenery.shelf.clothR', label: 'cloth half-width', min: 1.3, max: 2.5, step: 0.05, note: 'in mice — under 1.25 is a rival' },
+      { path: 'scenery.shelf.clothRise', label: 'cloth height', min: 0.1, max: 0.8, step: 0.01, note: 'in mice, kept clear of the wheels' },
+    ],
+  },
 ];
 
 
@@ -601,6 +626,8 @@ export function Lab() {
               <SeaFrameView config={config} />
             ) : M.background === 'woods' ? (
               <WoodsFrameView config={config} />
+            ) : M.background === 'shelf' ? (
+              <ShelfFrameView config={config} />
             ) : M.background === 'sky' ? (
               <SkyFrameView config={config} />
             ) : (
@@ -663,7 +690,7 @@ export function Lab() {
           ))}
         </div>
         <div className="row modes">
-          {(['canopy', 'meadow', 'reef', 'barnyard', 'sky', 'floe', 'kitchen', 'pond', 'sea', 'woods', 'glow', 'paper', 'motif', 'split'] as const).map((b) => (
+          {(['canopy', 'meadow', 'reef', 'barnyard', 'sky', 'floe', 'kitchen', 'pond', 'sea', 'woods', 'shelf', 'glow', 'paper', 'motif', 'split'] as const).map((b) => (
             <Tab key={b} label={b} on={M.background === b} onClick={() => { set('mode.background', b); set('scenery.motif.show', b === 'motif'); }} />
           ))}
         </div>

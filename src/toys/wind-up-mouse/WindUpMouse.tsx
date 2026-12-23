@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { motion } from 'motion/react';
 import type { ToyProps } from '../../shell/registry';
-import { Backdrop, SHELF_TOP } from './Backdrop';
+import { FEET_SHARE, FEET_Y, KEY_AT, KEY_HIT, KEY_LOBE_OFFSET, MOUSE_BOX, mouseWidth } from './anchors';
+import { Backdrop } from './Backdrop';
 import { DEMO_DURATION_MS, DEMO_TWISTS, DEMO_TWIST_MS, DEMO_TIMES, DEMO_TURN_DEG, IDLE_DEMO_DELAY_MS } from './demo';
 import { GhostTwistFingers } from './GhostTwistFingers';
-import { KEY_AT, KEY_LOBE, MOUSE_BOX, MouseDrawing } from './MouseDrawing';
+import { MouseDrawing } from './MouseDrawing';
 import { palette } from './palette';
+import { FACING, FACING_TIMES, SCAMPER_TIMES, SCAMPER_X } from './scamper';
 import { brightTick, ratchet, zip } from './sounds';
 import { GOAL_TURNS, initial, move, press, progressOf, release, type Point, type TwistState } from './twist';
 
@@ -14,14 +16,10 @@ import { GOAL_TURNS, initial, move, press, progressOf, release, type Point, type
  * `winDelayMs` for this Toy, so the Completion arrives once it has scampered.
  */
 export const OUTRO_MS = 2600;
-/** The mouse's width: big enough to take two fingers on its key. */
-const MOUSE_WIDTH = 'clamp(220px, 70vw, 380px)';
 /** Used for the key's middle where layout gives none (jsdom). */
 const FALLBACK_CENTRE: Point = { x: 150, y: 300 };
 /** The most the mouse shivers (px) when fully wound. */
 const SHIVER_PX = 3;
-/** The key's hit area, as a share of the mouse's width: both lobes, with room for two fingers. */
-const KEY_HIT = ((19 + KEY_LOBE) * 2) / MOUSE_BOX.w + 0.1;
 
 type Phase = 'playing' | 'outro';
 
@@ -31,6 +29,9 @@ export function WindUpMouse({ onComplete, sound, haptics }: ToyProps) {
   const current = useRef<TwistState>(initial);
   const done = useRef(false);
   const keyEl = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLElement>(null);
+  const stage = useStageSize(rootRef);
+  const width = mouseWidth(stage);
 
   const centre = (): Point => {
     const r = keyEl.current?.getBoundingClientRect();
@@ -118,6 +119,7 @@ export function WindUpMouse({ onComplete, sound, haptics }: ToyProps) {
 
   return (
     <main
+      ref={rootRef}
       data-toy-state={phase}
       data-phase={phase}
       data-wind={wound}
@@ -134,7 +136,7 @@ export function WindUpMouse({ onComplete, sound, haptics }: ToyProps) {
         userSelect: 'none',
       }}
     >
-      <Backdrop />
+      <Backdrop w={stage.w} h={stage.h} />
       <motion.div
         data-mouse=""
         data-progress={progress.toFixed(3)}
@@ -144,26 +146,35 @@ export function WindUpMouse({ onComplete, sound, haptics }: ToyProps) {
         initial={false}
         animate={
           outro
-            ? { x: ['0vw', '42vw', '-42vw', '0vw'] }
+            ? { x: SCAMPER_X.map((x) => `${x}vw`) }
             : shiver > 0
               ? { x: [0, shiver, -shiver, 0] }
               : { x: 0 }
         }
         transition={
           outro
-            ? { duration: OUTRO_MS / 1000, ease: 'easeInOut' }
+            ? { duration: OUTRO_MS / 1000, ease: 'easeInOut', times: [...SCAMPER_TIMES] }
             : { duration: 0.14, repeat: shiver > 0 ? Infinity : 0 }
         }
         style={{
           position: 'absolute',
           left: '50%',
-          bottom: `${(1 - SHELF_TOP) * 100 - 3}%`,
-          width: MOUSE_WIDTH,
+          // the wheels stand on the shelf's own line, measured from the same stage
+          top: stage.h * FEET_SHARE - (FEET_Y / MOUSE_BOX.w) * width,
+          width,
           aspectRatio: `${MOUSE_BOX.w} / ${MOUSE_BOX.h}`,
-          marginLeft: `calc(${MOUSE_WIDTH} / -2)`,
+          marginLeft: -width / 2,
         }}
       >
-        <MouseDrawing windDeg={keyDeg} progress={progress} easeTurn={outro || demoActive} />
+        <motion.div
+          data-facing=""
+          initial={false}
+          animate={{ scaleX: outro ? [...FACING] : 1 }}
+          transition={outro ? { duration: OUTRO_MS / 1000, ease: 'linear', times: [...FACING_TIMES] } : { duration: 0 }}
+          style={{ width: '100%', height: '100%' }}
+        >
+          <MouseDrawing windDeg={keyDeg} progress={progress} easeTurn={outro || demoActive} />
+        </motion.div>
         <div
           ref={keyEl}
           data-key=""
@@ -185,9 +196,28 @@ export function WindUpMouse({ onComplete, sound, haptics }: ToyProps) {
             pointerEvents: outro ? 'none' : 'auto',
           }}
         >
-          {demoActive && <GhostTwistFingers />}
+          {demoActive && <GhostTwistFingers reach={(KEY_LOBE_OFFSET / MOUSE_BOX.w) * width} />}
         </div>
       </motion.div>
     </main>
   );
+}
+
+/**
+ * The stage's size in px. Before layout (and in jsdom, which has none) it falls
+ * back to the viewport.
+ */
+function useStageSize(ref: RefObject<HTMLElement | null>): { w: number; h: number } {
+  const fallback = () => ({ w: window.innerWidth, h: window.innerHeight });
+  const [size, setSize] = useState(fallback);
+  useLayoutEffect(() => {
+    const measure = () => {
+      const r = ref.current?.getBoundingClientRect();
+      setSize(r && r.width > 0 && r.height > 0 ? { w: r.width, h: r.height } : fallback());
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [ref]);
+  return size;
 }
