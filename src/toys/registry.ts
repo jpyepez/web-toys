@@ -200,16 +200,14 @@ export const registry: ToyEntry[] = [
     // `onComplete` fires when the last one opens, at the START of the Outro.
     winDelayMs: HEDGEHOG_OUTRO_MS,
   },
-  // Wind-up Mouse — the Twist (issue 108). A Draft Toy: a Card only in a
-  // Preview Deployment until its art is done. Its tint is the wall its scene
-  // sits against, like every other Toy's.
+  // Wind-up Mouse — the Twist (issue 108). Its tint is the wall its scene sits
+  // against, like every other Toy's.
   {
     id: 'wind-up-mouse',
     title: 'Wind-up Mouse',
     component: WindUpMouse,
     tint: shelfPalette.wall,
     preview: WindUpMousePreview,
-    draft: true,
     // Hold the Completion until the mouse has scampered back to the middle —
     // `onComplete` fires at the Goal, at the START of the Outro.
     winDelayMs: MOUSE_OUTRO_MS,
