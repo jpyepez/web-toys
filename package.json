@@ -33,7 +33,7 @@
     "@types/react-dom": "^19.3.0",
     "@typescript-eslint/parser": "^8",
     "@vitejs/plugin-react": "^6.3.1",
-    "eslint": "^9",
+    "eslint": "^10",
     "fast-check": "^4",
     "jsdom": "^31.0.1",
     "typescript": "^5.9.3",
